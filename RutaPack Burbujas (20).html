@@ -1,0 +1,4066 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#111310">
+  <title>RutaPack Burbujas</title>
+  <style>
+    :root {
+      --bg-app: #f5f6ee;
+      --bg-header: #111310;
+      --bg-subheader: #1c1f19;
+      --text-main: #111310;
+      --text-muted: #5e6657;
+      --border-light: #d8e878;
+      --mustard-primary: #c5d65c;
+      --mustard-bright: #d8e878;
+      --amber-accent: #d8e878;
+      --orange-pend: #d97706;
+      --emerald-accent: #4d7c0f;
+      --purple-accent: #7c3aed;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-app);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      user-select: none;
+      touch-action: manipulation;
+      line-height: 1.3;
+      overflow-x: hidden;
+    }
+
+    button, input, select {
+      font-family: inherit;
+    }
+
+    button, label.tap-trigger {
+      cursor: pointer;
+      border: none;
+    }
+
+    button:active, label.tap-trigger:active {
+      transform: scale(0.96);
+    }
+
+    /* Inputs nativos accesibles sin display:none para evitar bloqueos en móviles */
+    .visually-hidden-file {
+      position: fixed;
+      top: -120px;
+      left: -120px;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      clip: rect(0 0 0 0);
+      overflow: hidden;
+    }
+
+    .container {
+      max-width: 880px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    /* Cabecera sticky oscura verde mostaza y negro */
+    .app-header {
+      background-color: var(--bg-header);
+      color: var(--mustard-bright);
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      box-shadow: 0 4px 14px rgba(17, 19, 16, 0.42);
+      border-bottom: 3px solid var(--mustard-primary);
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 12px;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--mustard-bright);
+    }
+
+    .brand-date {
+      font-size: 11px;
+      color: #9ca98f;
+      font-weight: 600;
+      text-transform: capitalize;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .btn-cam-load {
+      background: linear-gradient(135deg, var(--mustard-bright) 0%, var(--mustard-primary) 100%);
+      color: #111310;
+      padding: 8px 10px;
+      border-radius: 11px;
+      font-size: 11.5px;
+      font-weight: 900;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      box-shadow: 0 3px 10px rgba(197, 214, 92, 0.35);
+      white-space: nowrap;
+    }
+
+    .btn-cam-deliver {
+      background: linear-gradient(135deg, #4d7c0f 0%, #3f6212 100%);
+      color: #ffffff;
+      padding: 8px 10px;
+      border-radius: 11px;
+      font-size: 11.5px;
+      font-weight: 900;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      box-shadow: 0 3px 10px rgba(77, 124, 15, 0.35);
+      white-space: nowrap;
+    }
+
+    .btn-reset-top {
+      background: #2a181a;
+      color: #fda4af;
+      border: 1px solid #881337;
+      padding: 7px 9px;
+      border-radius: 11px;
+      font-size: 11px;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+
+    .stats-bar {
+      background: var(--bg-subheader);
+      border-top: 1px solid #2c3127;
+      padding: 8px 12px 10px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      text-align: center;
+      margin-bottom: 8px;
+    }
+
+    .stat-box {
+      background: #141712;
+      border: 1px solid #2e3429;
+      border-radius: 12px;
+      padding: 6px 3px;
+    }
+
+    .stat-box.active-route {
+      background: #1d2218;
+      border: 2px solid var(--mustard-primary);
+    }
+
+    .stat-box.deferred-box {
+      background: #3b1c07;
+      border: 2px solid var(--orange-pend);
+    }
+
+    .stat-box.delivered {
+      background: #1b2e0a;
+      border-color: #65a30d;
+    }
+
+    .stat-label {
+      display: block;
+      font-size: 9.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: #9ca98f;
+    }
+
+    .stat-box.active-route .stat-label { color: var(--mustard-bright); }
+    .stat-box.deferred-box .stat-label { color: #fdba74; }
+    .stat-box.delivered .stat-label { color: #bef264; }
+
+    .stat-value {
+      display: block;
+      font-size: 19px;
+      font-weight: 900;
+      color: #ffffff;
+      margin-top: 1px;
+    }
+
+    .stat-box.active-route .stat-value { color: var(--mustard-bright); }
+    .stat-box.deferred-box .stat-value { color: #fb923c; }
+    .stat-box.delivered .stat-value { color: #a3e635; }
+
+    /* Navegación de 4 pestañas */
+    .main-tabs-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
+      background: #111310;
+      padding: 4px;
+      border-radius: 13px;
+      border: 1px solid #2e3429;
+    }
+
+    .tab-btn {
+      padding: 8px 3px;
+      border-radius: 9px;
+      font-size: 11px;
+      font-weight: 900;
+      color: #9ca98f;
+      background: transparent;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      text-align: center;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn.active {
+      background: var(--mustard-bright);
+      color: #111310;
+    }
+
+    .tab-btn.active.pend-tab {
+      background: #ea580c;
+      color: #ffffff;
+    }
+
+    .tab-btn.active.del-tab {
+      background: #4d7c0f;
+      color: #ffffff;
+    }
+
+    .tab-btn.active.gal-tab {
+      background: #b3c445;
+      color: #111310;
+    }
+
+    /* Contenido Principal */
+    .main-content {
+      flex: 1;
+      padding: 12px 12px 56px;
+    }
+
+    .view-section {
+      display: none;
+    }
+
+    .view-section.active {
+      display: block;
+    }
+
+    /* Carga Rápida */
+    .quick-load-form {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      margin-bottom: 12px;
+      background: #ffffff;
+      padding: 8px;
+      border-radius: 14px;
+      border: 2px solid var(--mustard-primary);
+      box-shadow: 0 3px 10px rgba(17, 19, 16, 0.05);
+    }
+
+    .quick-input {
+      flex: 1;
+      min-width: 0;
+      background: #fcfdf8;
+      border: 1.5px solid #cbd5c0;
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #111310;
+    }
+
+    .quick-input:focus {
+      outline: none;
+      border-color: #111310;
+    }
+
+    .btn-quick-load {
+      background: #111310;
+      color: var(--mustard-bright);
+      padding: 8px 13px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+
+    .section-hint {
+      text-align: center;
+      font-size: 11px;
+      font-weight: 800;
+      color: #4b5344;
+      margin-bottom: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    /* Barra de cambio Burbujas vs Lista en Pendientes y Entregados */
+    .mode-switch-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: #e7ebd9;
+      padding: 4px;
+      border-radius: 12px;
+      margin-bottom: 12px;
+      border: 1.5px solid #c5d65c;
+    }
+
+    .mode-switch-btn {
+      padding: 8px 6px;
+      border-radius: 9px;
+      font-size: 11.5px;
+      font-weight: 900;
+      background: transparent;
+      color: #3f4638;
+    }
+
+    .mode-switch-btn.active {
+      background: #111310;
+      color: var(--mustard-bright);
+    }
+
+    /* Grid de 7 Burbujas Permanentes */
+    .bubbles-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    @media (min-width: 600px) {
+      .bubbles-grid {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 16px;
+      }
+    }
+
+    .sector-bubble {
+      aspect-ratio: 1 / 1;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 3px solid #cbd5c0;
+      color: #111310;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 12px 10px;
+      text-align: center;
+      box-shadow: 0 8px 20px rgba(17, 19, 16, 0.08);
+      transition: transform 0.16s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+
+    .sector-bubble.has-active {
+      background: linear-gradient(145deg, #181b15, #111310);
+      border-color: var(--mustard-bright);
+      color: var(--mustard-bright);
+      box-shadow: 0 10px 24px rgba(17, 19, 16, 0.34);
+    }
+
+    .sector-bubble.only-deferred {
+      background: linear-gradient(145deg, #c2410c, #7c2d12);
+      border-color: #fdba74;
+      color: #ffffff;
+      box-shadow: 0 10px 24px rgba(194, 65, 12, 0.32);
+    }
+
+    .sector-bubble.all-done {
+      background: linear-gradient(145deg, #3f6212, #1a2e05);
+      border-color: #bef264;
+      color: #ffffff;
+      box-shadow: 0 10px 22px rgba(63, 98, 18, 0.28);
+    }
+
+    .bubble-sector-name {
+      font-size: 15px;
+      font-weight: 900;
+      line-height: 1.15;
+      margin-bottom: 2px;
+    }
+
+    .bubble-towers-meta {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #5e6657;
+      margin-bottom: 6px;
+    }
+
+    .sector-bubble.has-active .bubble-towers-meta { color: #b7c4a9; }
+    .sector-bubble.only-deferred .bubble-towers-meta { color: #fed7aa; }
+    .sector-bubble.all-done .bubble-towers-meta { color: #d9f99d; }
+
+    .bubble-route-badge {
+      background: #eef1e4;
+      color: #2c3127;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 900;
+      margin-bottom: 4px;
+    }
+
+    .sector-bubble.has-active .bubble-route-badge {
+      background: var(--mustard-bright);
+      color: #111310;
+    }
+
+    .sector-bubble.only-deferred .bubble-route-badge {
+      background: rgba(255, 255, 255, 0.22);
+      color: #ffedd5;
+    }
+
+    .sector-bubble.all-done .bubble-route-badge {
+      background: #bef264;
+      color: #111310;
+    }
+
+    .bubble-badges-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      margin-bottom: 3px;
+    }
+
+    .bubble-deferred-pill {
+      background: #ffedd5;
+      color: #9a3412;
+      border: 1.5px solid #fb923c;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 900;
+    }
+
+    .bubble-photo-pill {
+      background: rgba(17, 19, 16, 0.85);
+      color: var(--mustard-bright);
+      border: 1px solid var(--mustard-primary);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 900;
+    }
+
+    .bubble-progress-text {
+      font-size: 10px;
+      font-weight: 800;
+      color: #5e6657;
+    }
+
+    .sector-bubble.has-active .bubble-progress-text,
+    .sector-bubble.only-deferred .bubble-progress-text,
+    .sector-bubble.all-done .bubble-progress-text {
+      color: rgba(255, 255, 255, 0.92);
+    }
+
+    /* Subvistas de Sector (Torres) y Torre (Departamentos) */
+    .subview-header-card {
+      background: #111310;
+      color: var(--mustard-bright);
+      border-radius: 16px;
+      padding: 11px 13px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border: 1.5px solid var(--mustard-primary);
+      box-shadow: 0 4px 14px rgba(17, 19, 16, 0.22);
+    }
+
+    .btn-back-pill {
+      background: #1c1f19;
+      color: var(--mustard-bright);
+      border: 1px solid #4d5643;
+      padding: 8px 12px;
+      border-radius: 11px;
+      font-size: 12px;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+
+    .towers-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    @media (min-width: 560px) {
+      .towers-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    .tower-card {
+      aspect-ratio: 1 / 1;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 3px solid #cbd5c0;
+      padding: 14px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      box-shadow: 0 6px 16px rgba(17, 19, 16, 0.07);
+    }
+
+    .tower-card.has-active {
+      border-color: var(--mustard-bright);
+      background: linear-gradient(145deg, #181b15 0%, #111310 100%);
+      color: var(--mustard-bright);
+    }
+
+    .tower-card.only-deferred {
+      border-color: #fb923c;
+      background: linear-gradient(145deg, #c2410c 0%, #7c2d12 100%);
+      color: #ffffff;
+    }
+
+    .tower-card.all-done {
+      border-color: #bef264;
+      background: linear-gradient(145deg, #3f6212 0%, #1a2e05 100%);
+      color: #ffffff;
+    }
+
+    .tower-card-label {
+      font-size: 10.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: #5e6657;
+    }
+
+    .tower-card.has-active .tower-card-label { color: #b7c4a9; }
+    .tower-card.only-deferred .tower-card-label { color: #fed7aa; }
+    .tower-card.all-done .tower-card-label { color: #d9f99d; }
+
+    .tower-card-num {
+      font-size: 26px;
+      font-weight: 900;
+      color: #111310;
+      margin: 2px 0 6px;
+    }
+
+    .tower-card.has-active .tower-card-num { color: var(--mustard-bright); }
+    .tower-card.only-deferred .tower-card-num,
+    .tower-card.all-done .tower-card-num { color: #ffffff; }
+
+    .tower-card-pill {
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 900;
+      background: #eef1e4;
+      color: #2c3127;
+    }
+
+    .tower-card.has-active .tower-card-pill {
+      background: var(--mustard-bright);
+      color: #111310;
+    }
+
+    .tower-card.only-deferred .tower-card-pill {
+      background: rgba(255, 255, 255, 0.22);
+      color: #ffffff;
+    }
+
+    .tower-card.all-done .tower-card-pill {
+      background: #bef264;
+      color: #111310;
+    }
+
+    /* Barra de herramientas dentro de Torre */
+    .tower-tools-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 7px;
+      background: #ffffff;
+      border: 1.5px solid var(--mustard-primary);
+      border-radius: 14px;
+      padding: 9px 11px;
+      margin-bottom: 12px;
+    }
+
+    .btn-tower-cam-load {
+      background: var(--mustard-bright);
+      color: #111310;
+      padding: 7px 10px;
+      border-radius: 10px;
+      font-size: 11px;
+      font-weight: 900;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+
+    .btn-tower-cam-del {
+      background: #4d7c0f;
+      color: #ffffff;
+      padding: 7px 10px;
+      border-radius: 10px;
+      font-size: 11px;
+      font-weight: 900;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+
+    .btn-toggle-empty {
+      background: #eef1e4;
+      color: #2c3127;
+      border: 1.5px solid #cbd5c0;
+      padding: 7px 10px;
+      border-radius: 10px;
+      font-size: 11px;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+
+    .btn-toggle-empty.active {
+      background: #111310;
+      color: var(--mustard-bright);
+      border-color: #111310;
+    }
+
+    /* Grid de Departamentos Ampliados */
+    .depts-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 11px;
+    }
+
+    @media (min-width: 640px) {
+      .depts-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    .dept-card {
+      background: #ffffff;
+      border: 2.5px solid #cbd5c0;
+      border-radius: 18px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 4px 12px rgba(17, 19, 16, 0.06);
+    }
+
+    .dept-card.hidden-empty {
+      display: none;
+    }
+
+    .dept-card.has-active {
+      border-color: #111310;
+      box-shadow: 0 8px 18px rgba(17, 19, 16, 0.18);
+    }
+
+    .dept-tap-deliver {
+      padding: 12px 8px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100px;
+      width: 100%;
+      text-align: center;
+      background: transparent;
+      color: inherit;
+    }
+
+    .dept-card.has-active .dept-tap-deliver {
+      background: linear-gradient(180deg, #181b15 0%, #111310 100%);
+      color: var(--mustard-bright);
+    }
+
+    .dept-tag-top {
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      opacity: 0.85;
+    }
+
+    .dept-big-num {
+      font-size: 28px;
+      font-weight: 900;
+      line-height: 1.1;
+      margin: 2px 0 5px;
+    }
+
+    .dept-main-badge {
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 900;
+      background: #eef1e4;
+      color: #2c3127;
+    }
+
+    .dept-card.has-active .dept-main-badge {
+      background: var(--mustard-bright);
+      color: #111310;
+    }
+
+    .dept-recipient-badge {
+      margin-top: 5px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 900;
+      background: #f3e8ff;
+      color: #6b21a8;
+      border: 1px solid #d8b4fe;
+      max-width: 96%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .dept-card.has-active .dept-recipient-badge {
+      background: var(--mustard-bright);
+      color: #111310;
+      border-color: var(--mustard-primary);
+    }
+
+    .dept-thumbs-bar {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 7px;
+      background: #f8faf3;
+      border-top: 1px dashed #cbd5c0;
+      overflow-x: auto;
+    }
+
+    .dept-thumb-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 2px solid #111310;
+      flex-shrink: 0;
+      background: #111310;
+    }
+
+    .dept-thumb-btn img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .dept-photo-badge {
+      margin-left: auto;
+      font-size: 10px;
+      font-weight: 900;
+      background: #111310;
+      color: var(--mustard-bright);
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    /* Botones de acción por departamento */
+    .dept-actions-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      border-top: 1.5px solid #cbd5c0;
+    }
+
+    .dept-btn-cell {
+      padding: 8px 4px;
+      font-size: 10.5px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      text-align: center;
+      border-bottom: 1px solid #cbd5c0;
+    }
+
+    .dept-btn-cell:nth-child(odd) {
+      border-right: 1px solid #cbd5c0;
+    }
+
+    .dept-btn-cell.full-span {
+      grid-column: 1 / -1;
+      border-right: none;
+    }
+
+    .dept-btn-photo-load {
+      background: #f2f7d9;
+      color: #111310;
+    }
+
+    .dept-btn-photo-del {
+      background: #ecfccb;
+      color: #365314;
+    }
+
+    .dept-btn-defer {
+      background: #fff7ed;
+      color: #c2410c;
+    }
+
+    .dept-btn-defer:disabled {
+      background: #f8faf3;
+      color: #9ca98f;
+      opacity: 0.6;
+      pointer-events: none;
+    }
+
+    .dept-adj-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      height: 35px;
+    }
+
+    .btn-adj {
+      font-size: 19px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .btn-adj.minus {
+      background: #fff1f2;
+      color: #be123c;
+      border-right: 1px solid #fecdd3;
+    }
+
+    .btn-adj.plus {
+      background: #f7fee7;
+      color: #3f6212;
+    }
+
+    .other-towers-bar {
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1.5px dashed #cbd5c0;
+    }
+
+    .other-towers-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 7px;
+    }
+
+    .tower-pill-btn {
+      padding: 7px 11px;
+      border-radius: 10px;
+      font-size: 11.5px;
+      font-weight: 900;
+      background: #ffffff;
+      border: 1.5px solid #cbd5c0;
+      color: #2c3127;
+    }
+
+    .tower-pill-btn.current {
+      background: #111310;
+      color: var(--mustard-bright);
+      border-color: #111310;
+    }
+
+    .tower-pill-btn.has-active {
+      border-color: var(--mustard-primary);
+      background: #f5f9e1;
+      color: #111310;
+    }
+
+    /* Banners y Listas para Pendientes / Entregados / Fotos */
+    .logs-banner {
+      background: linear-gradient(135deg, #3f6212 0%, #1a2e05 100%);
+      color: #ffffff;
+      border-radius: 16px;
+      padding: 13px 14px;
+      margin-bottom: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border: 1.5px solid #bef264;
+    }
+
+    .logs-banner.pending-banner {
+      background: linear-gradient(135deg, #c2410c 0%, #7c2d12 100%);
+      border-color: #fdba74;
+    }
+
+    .btn-export-white {
+      background: var(--mustard-bright);
+      color: #111310;
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+
+    .logs-search-row {
+      display: grid;
+      grid-template-columns: 1.3fr 1fr;
+      gap: 7px;
+      margin-bottom: 11px;
+    }
+
+    .light-input, .light-select {
+      width: 100%;
+      background: #ffffff;
+      border: 1.5px solid #cbd5c0;
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #111310;
+    }
+
+    .logs-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .pending-card {
+      background: #ffffff;
+      border: 1.5px solid #fdba74;
+      border-left: 5px solid #ea580c;
+      border-radius: 14px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      box-shadow: 0 3px 10px rgba(234, 88, 12, 0.08);
+    }
+
+    .pending-card-top {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .pending-thumb-btn {
+      width: 50px;
+      height: 50px;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 2px solid #ea580c;
+      flex-shrink: 0;
+      background: #111310;
+    }
+
+    .pending-thumb-btn img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .pending-no-photo {
+      width: 50px;
+      height: 50px;
+      border-radius: 10px;
+      border: 1.5px dashed #fdba74;
+      background: #fff7ed;
+      color: #c2410c;
+      font-size: 9.5px;
+      font-weight: 800;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .pending-actions-row {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+      padding-top: 8px;
+      border-top: 1px dashed #fed7aa;
+    }
+
+    @media (min-width: 560px) {
+      .pending-actions-row {
+        grid-template-columns: repeat(5, 1fr);
+      }
+    }
+
+    .btn-pend-deliver {
+      background: #4d7c0f;
+      color: #ffffff;
+      padding: 8px 5px;
+      border-radius: 10px;
+      font-size: 11px;
+      font-weight: 900;
+      text-align: center;
+    }
+
+    .btn-pend-deliver-photo {
+      background: #3f6212;
+      color: #ffffff;
+      border: 1.5px solid #bef264;
+      padding: 8px 5px;
+      border-radius: 10px;
+      font-size: 11px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      text-align: center;
+    }
+
+    .btn-pend-return {
+      background: #111310;
+      color: var(--mustard-bright);
+      border: 1.5px solid var(--mustard-primary);
+      padding: 8px 5px;
+      border-radius: 10px;
+      font-size: 10.5px;
+      font-weight: 900;
+      text-align: center;
+    }
+
+    .btn-pend-name {
+      background: #f3e8ff;
+      color: #6b21a8;
+      border: 1.5px solid #d8b4fe;
+      padding: 8px 5px;
+      border-radius: 10px;
+      font-size: 10.5px;
+      font-weight: 900;
+      text-align: center;
+    }
+
+    .btn-pend-photo {
+      background: #fff7ed;
+      color: #c2410c;
+      border: 1.5px solid #fdba74;
+      padding: 8px 5px;
+      border-radius: 10px;
+      font-size: 10.5px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      text-align: center;
+    }
+
+    .log-card {
+      background: #ffffff;
+      border: 1.5px solid #cbd5c0;
+      border-left: 5px solid #4d7c0f;
+      border-radius: 14px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .log-card-main {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .log-photos-compare {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 6px;
+    }
+
+    .log-photo-chip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 7px 4px 4px;
+      border-radius: 10px;
+      border: 1.5px solid var(--mustard-primary);
+      background: #f7fae9;
+      text-align: left;
+    }
+
+    .log-photo-chip.tipo-entrega {
+      border-color: #65a30d;
+      background: #f7fee7;
+    }
+
+    .log-photo-chip img {
+      width: 40px;
+      height: 40px;
+      border-radius: 7px;
+      object-fit: cover;
+      display: block;
+    }
+
+    .log-photo-chip-label {
+      font-size: 10px;
+      font-weight: 900;
+      color: #111310;
+      line-height: 1.2;
+    }
+
+    .log-photo-chip.tipo-entrega .log-photo-chip-label {
+      color: #365314;
+    }
+
+    .recipient-tag-inline {
+      display: inline-block;
+      background: #f3e8ff;
+      color: #6b21a8;
+      border: 1px solid #d8b4fe;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 900;
+      margin-top: 3px;
+    }
+
+    .log-actions-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding-top: 7px;
+      border-top: 1px dashed #e2e8f0;
+    }
+
+    .btn-log-add-delivery-photo {
+      background: #ecfccb;
+      color: #365314;
+      border: 1.5px solid #a3e635;
+      padding: 6px 9px;
+      border-radius: 9px;
+      font-size: 11px;
+      font-weight: 900;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .btn-edit-log-name {
+      background: #f3e8ff;
+      color: #6b21a8;
+      border: 1.5px solid #d8b4fe;
+      padding: 6px 9px;
+      border-radius: 9px;
+      font-size: 11px;
+      font-weight: 900;
+    }
+
+    .btn-undo {
+      background: #fff7ed;
+      color: #c2410c;
+      border: 1.5px solid #fdba74;
+      padding: 6px 9px;
+      border-radius: 9px;
+      font-size: 11px;
+      font-weight: 900;
+      margin-left: auto;
+    }
+
+    /* Galería de Fotos */
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    @media (min-width: 580px) {
+      .gallery-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    .gallery-card {
+      background: #ffffff;
+      border: 1.5px solid #cbd5c0;
+      border-radius: 15px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .gallery-thumb-btn {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      background: #111310;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .gallery-thumb-btn img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .gallery-tipo-tag {
+      position: absolute;
+      top: 6px;
+      left: 6px;
+      padding: 3px 7px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 900;
+      background: #111310;
+      color: var(--mustard-bright);
+    }
+
+    .gallery-tipo-tag.entrega {
+      background: rgba(63, 98, 18, 0.94);
+      color: #ffffff;
+    }
+
+    .gallery-meta {
+      padding: 8px 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .status-pill {
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 900;
+    }
+
+    .status-pill.en_ruta { background: #111310; color: var(--mustard-bright); }
+    .status-pill.pendiente { background: #ffedd5; color: #9a3412; }
+    .status-pill.entregado { background: #ecfccb; color: #365314; }
+
+    /* Modales */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(17, 19, 16, 0.82);
+      backdrop-filter: blur(4px);
+      z-index: 80;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      overflow-y: auto;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .modal-card {
+      background: #ffffff;
+      border-radius: 20px;
+      width: 100%;
+      max-width: 440px;
+      padding: 15px;
+      box-shadow: 0 20px 48px rgba(0, 0, 0, 0.45);
+      max-height: 92vh;
+      overflow-y: auto;
+      border: 2px solid var(--mustard-primary);
+    }
+
+    .photo-preview-wrap {
+      width: 100%;
+      max-height: 210px;
+      background: #111310;
+      border-radius: 14px;
+      overflow: hidden;
+      margin: 10px 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .photo-preview-wrap img {
+      max-width: 100%;
+      max-height: 210px;
+      object-fit: contain;
+      display: block;
+    }
+
+    .photo-type-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .photo-type-btn {
+      padding: 9px 6px;
+      border-radius: 11px;
+      font-size: 11.5px;
+      font-weight: 900;
+      border: 2px solid #cbd5c0;
+      background: #f8faf3;
+      color: #2c3127;
+      text-align: center;
+    }
+
+    .photo-type-btn.selected.carga {
+      background: #111310;
+      color: var(--mustard-bright);
+      border-color: var(--mustard-primary);
+    }
+
+    .photo-type-btn.selected.entrega {
+      background: #4d7c0f;
+      color: #ffffff;
+      border-color: #3f6212;
+    }
+
+    /* Botones de motivos rápidos en Modal Pendiente */
+    .quick-reasons-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 7px;
+      margin: 10px 0 12px;
+    }
+
+    .btn-reason {
+      background: #fff7ed;
+      border: 1.5px solid #fb923c;
+      color: #9a3412;
+      padding: 11px 12px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 900;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-reason.primary-reason {
+      background: #111310;
+      border-color: var(--mustard-bright);
+      color: var(--mustard-bright);
+    }
+
+    /* Lightbox Pantalla Completa */
+    .lightbox-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 12, 9, 0.96);
+      z-index: 95;
+      display: none;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 14px;
+      color: #ffffff;
+    }
+
+    .lightbox-overlay.open {
+      display: flex;
+    }
+
+    .lightbox-img-box {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      margin: 10px 0;
+    }
+
+    .lightbox-img-box img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      border-radius: 14px;
+    }
+
+    .lightbox-footer {
+      background: #111310;
+      border: 1px solid var(--mustard-primary);
+      border-radius: 15px;
+      padding: 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #111310;
+      color: var(--mustard-bright);
+      border: 1.5px solid var(--mustard-primary);
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 800;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      z-index: 99;
+      max-width: 92vw;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+    }
+
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <!-- Inputs nativos globales activados por <label for="..."> -->
+  <input type="file" id="native-camera-input" accept="image/*" capture="environment" onchange="onNativeFileChosen(event)" class="visually-hidden-file">
+  <input type="file" id="native-gallery-input" accept="image/*" onchange="onNativeFileChosen(event)" class="visually-hidden-file">
+
+  <header class="app-header">
+    <div class="container">
+      <div class="top-bar">
+        <div>
+          <div class="brand-title">🫧 RutaPack Burbujas</div>
+          <div id="current-date-label" class="brand-date"></div>
+        </div>
+        <div class="top-actions">
+          <label for="native-camera-input" onclick="prepareCameraMode('carga')" class="tap-trigger btn-cam-load">📷 Foto Carga (+1)</label>
+          <button type="button" onclick="openResetModal()" class="btn-reset-top">🔄 Todo en 0</button>
+        </div>
+      </div>
+
+      <div class="stats-bar">
+        <div class="stats-grid">
+          <div class="stat-box">
+            <span class="stat-label">Cargados</span>
+            <span id="stat-total" class="stat-value">0</span>
+          </div>
+          <div class="stat-box active-route">
+            <span class="stat-label">Quedan</span>
+            <span id="stat-remaining" class="stat-value">0</span>
+          </div>
+          <div class="stat-box deferred-box">
+            <span class="stat-label">Pendientes</span>
+            <span id="stat-pending" class="stat-value">0</span>
+          </div>
+          <div class="stat-box delivered">
+            <span class="stat-label">Entregados</span>
+            <span id="stat-delivered" class="stat-value">0</span>
+          </div>
+        </div>
+
+        <nav class="main-tabs-bar" aria-label="Secciones de RutaPack">
+          <button type="button" id="tab-btn-sectors" onclick="switchTab('sectors')" class="tab-btn active">
+            🫧 Sectores <span id="tab-cnt-route">(0)</span>
+          </button>
+          <button type="button" id="tab-btn-pending" onclick="switchTab('pending')" class="tab-btn pend-tab">
+            ⏳ Pendientes <span id="tab-cnt-pending">(0)</span>
+          </button>
+          <button type="button" id="tab-btn-delivered" onclick="switchTab('delivered')" class="tab-btn del-tab">
+            ✅ Entregados <span id="tab-cnt-delivered">(0)</span>
+          </button>
+          <button type="button" id="tab-btn-gallery" onclick="switchTab('gallery')" class="tab-btn gal-tab">
+            🖼️ Fotos <span id="tab-cnt-photos">(0)</span>
+          </button>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-content container">
+    <!-- ZONA 1: SECTORES (LAS 7 BURBUJAS SIEMPRE VISIBLES) -->
+    <section id="view-sectors" class="view-section active">
+      <form onsubmit="handleQuickBatchLoad(event)" class="quick-load-form">
+        <input type="text" id="quick-load-input" class="quick-input" placeholder="Carga: Torre Depto Cant (ej: 1042 11 2)" autocomplete="off">
+        <button type="submit" class="btn-quick-load">+ Cargar</button>
+      </form>
+
+      <!-- Nivel A: Las 7 burbujas circulares siempre fijas -->
+      <div id="sectors-bubbles-level">
+        <div class="section-hint">7 Sectores · Toca una burbuja para ver torres · Al entregar o dejar pendiente sale de la burbuja</div>
+        <div id="bubbles-grid" class="bubbles-grid"></div>
+      </div>
+
+      <!-- Nivel B: Torres del Sector seleccionado -->
+      <div id="sector-towers-level" style="display:none;">
+        <div class="subview-header-card">
+          <button type="button" onclick="backToSectorBubbles()" class="btn-back-pill">← 7 Sectores</button>
+          <div style="text-align:right;">
+            <div id="sector-level-title" style="font-size:16px;font-weight:900;">Sector</div>
+            <div id="sector-level-sub" style="font-size:11.5px;font-weight:800;color:var(--mustard-bright);">Quedan: 0</div>
+          </div>
+        </div>
+        <div id="towers-grid" class="towers-grid"></div>
+      </div>
+
+      <!-- Nivel C: Departamentos de la Torre seleccionada -->
+      <div id="tower-depts-level" style="display:none;">
+        <div class="subview-header-card">
+          <button type="button" onclick="backToSectorTowers()" class="btn-back-pill">← Torres</button>
+          <div style="text-align:right;">
+            <div id="tower-level-title" style="font-size:16px;font-weight:900;">Torre</div>
+            <div id="tower-level-sub" style="font-size:11.5px;font-weight:800;color:var(--mustard-bright);">Quedan: 0</div>
+          </div>
+        </div>
+
+        <div class="tower-tools-bar">
+          <span style="font-size:11px;font-weight:800;color:#2c3127;">Toca cuadro: entregar · 📸: foto entrega</span>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;">
+            <label for="native-camera-input" onclick="prepareCurrentTowerCameraMode('carga')" class="tap-trigger btn-tower-cam-load">📷 Carga (+1)</label>
+            <button type="button" id="btn-toggle-empty" onclick="toggleShowEmptyDepts()" class="btn-toggle-empty">Ver deptos en 0</button>
+          </div>
+        </div>
+
+        <div id="depts-grid" class="depts-grid"></div>
+
+        <div class="other-towers-bar">
+          <div style="font-size:11px;font-weight:800;text-transform:uppercase;color:#5e6657;">Cambiar de torre en este sector:</div>
+          <div id="other-towers-pills" class="other-towers-pills"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ZONA 2: PENDIENTES (CON BURBUJAS Y LISTA) -->
+    <section id="view-pending" class="view-section">
+      <div class="logs-banner pending-banner">
+        <div>
+          <div style="font-size:14.5px;font-weight:900;">⏳ Paquetes y Fotos en Pendientes</div>
+          <div id="pending-banner-sub" style="font-size:11.5px;opacity:0.92;margin-top:2px;">0 paquetes apartados fuera de las burbujas</div>
+        </div>
+        <button type="button" id="btn-return-all-pending" onclick="returnAllPendingToRoute()" class="btn-export-white">
+          ↩ Devolver todos a Ruta
+        </button>
+      </div>
+
+      <div class="mode-switch-bar">
+        <button type="button" id="pend-mode-bubbles-btn" onclick="setPendingDisplayMode('bubbles')" class="mode-switch-btn">🫧 Burbujas por Sector</button>
+        <button type="button" id="pend-mode-list-btn" onclick="setPendingDisplayMode('list')" class="mode-switch-btn active">📋 Lista Completa</button>
+      </div>
+
+      <!-- Vista Burbujas de Pendientes -->
+      <div id="pending-bubbles-wrapper">
+        <div id="pending-bubbles-sectors">
+          <div class="section-hint">Toca una burbuja para ver pendientes de ese sector</div>
+          <div id="pending-bubbles-grid" class="bubbles-grid"></div>
+        </div>
+        <div id="pending-bubbles-towers" style="display:none;">
+          <div class="subview-header-card">
+            <button type="button" onclick="backPendingToSectors()" class="btn-back-pill">← Sectores Pend.</button>
+            <div style="text-align:right;">
+              <div id="pend-sec-title" style="font-size:16px;font-weight:900;">Sector</div>
+              <div id="pend-sec-sub" style="font-size:11.5px;font-weight:800;">0 pendientes</div>
+            </div>
+          </div>
+          <div id="pending-towers-grid" class="towers-grid"></div>
+        </div>
+        <div id="pending-bubbles-depts" style="display:none;">
+          <div class="subview-header-card">
+            <button type="button" onclick="backPendingToTowers()" class="btn-back-pill">← Torres Pend.</button>
+            <div style="text-align:right;">
+              <div id="pend-tow-title" style="font-size:16px;font-weight:900;">Torre</div>
+              <div id="pend-tow-sub" style="font-size:11.5px;font-weight:800;">0 pendientes</div>
+            </div>
+          </div>
+          <div id="pending-bubble-items-list" class="logs-list"></div>
+        </div>
+      </div>
+
+      <!-- Vista Lista Completa de Pendientes -->
+      <div id="pending-list-wrapper" style="display:none;">
+        <div class="logs-search-row">
+          <input type="text" id="pending-search-input" oninput="renderPendingTab()" class="light-input" placeholder="Buscar torre, depto, recibe o motivo...">
+          <select id="pending-sector-select" onchange="renderPendingTab()" class="light-select">
+            <option value="ALL">Todos los sectores</option>
+          </select>
+        </div>
+        <div id="pending-items-list" class="logs-list"></div>
+      </div>
+    </section>
+
+    <!-- ZONA 3: ENTREGADOS (CON BURBUJAS Y LISTA) -->
+    <section id="view-delivered" class="view-section">
+      <div class="logs-banner">
+        <div>
+          <div style="font-size:14.5px;font-weight:900;">✅ Paquetes y Fotos Entregadas</div>
+          <div id="logs-banner-sub" style="font-size:11.5px;opacity:0.92;margin-top:2px;">0 entregas registradas con fecha y hora</div>
+        </div>
+        <button type="button" onclick="exportDeliveryLogsCSV()" class="btn-export-white">⬇️ Exportar CSV</button>
+      </div>
+
+      <div class="mode-switch-bar">
+        <button type="button" id="del-mode-bubbles-btn" onclick="setDeliveredDisplayMode('bubbles')" class="mode-switch-btn">🫧 Burbujas por Sector</button>
+        <button type="button" id="del-mode-list-btn" onclick="setDeliveredDisplayMode('list')" class="mode-switch-btn active">📋 Lista Completa</button>
+      </div>
+
+      <!-- Vista Burbujas de Entregados -->
+      <div id="delivered-bubbles-wrapper">
+        <div id="delivered-bubbles-sectors">
+          <div class="section-hint">Toca una burbuja para ver entregados de ese sector</div>
+          <div id="delivered-bubbles-grid" class="bubbles-grid"></div>
+        </div>
+        <div id="delivered-bubbles-towers" style="display:none;">
+          <div class="subview-header-card">
+            <button type="button" onclick="backDeliveredToSectors()" class="btn-back-pill">← Sectores Ent.</button>
+            <div style="text-align:right;">
+              <div id="del-sec-title" style="font-size:16px;font-weight:900;">Sector</div>
+              <div id="del-sec-sub" style="font-size:11.5px;font-weight:800;">0 entregados</div>
+            </div>
+          </div>
+          <div id="delivered-towers-grid" class="towers-grid"></div>
+        </div>
+        <div id="delivered-bubbles-depts" style="display:none;">
+          <div class="subview-header-card">
+            <button type="button" onclick="backDeliveredToTowers()" class="btn-back-pill">← Torres Ent.</button>
+            <div style="text-align:right;">
+              <div id="del-tow-title" style="font-size:16px;font-weight:900;">Torre</div>
+              <div id="del-tow-sub" style="font-size:11.5px;font-weight:800;">0 entregados</div>
+            </div>
+          </div>
+          <div id="delivered-bubble-items-list" class="logs-list"></div>
+        </div>
+      </div>
+
+      <!-- Vista Lista Completa de Entregados -->
+      <div id="delivered-list-wrapper" style="display:none;">
+        <div class="logs-search-row">
+          <input type="text" id="logs-search-input" oninput="renderDeliveredLogsTab()" class="light-input" placeholder="Buscar torre, depto, recibe o fecha...">
+          <select id="logs-sector-select" onchange="renderDeliveredLogsTab()" class="light-select">
+            <option value="ALL">Todos los sectores</option>
+          </select>
+        </div>
+        <div id="delivery-logs-list" class="logs-list"></div>
+      </div>
+    </section>
+
+    <!-- ZONA 4: GALERÍA COMPLETA DE FOTOS -->
+    <section id="view-gallery" class="view-section">
+      <div class="logs-search-row" style="grid-template-columns:1fr 1fr;">
+        <select id="gallery-tipo-select" onchange="renderGalleryTab()" class="light-select">
+          <option value="ALL">Todas las fotos</option>
+          <option value="carga">📦 Foto Carga</option>
+          <option value="entrega">📸 Foto Entrega</option>
+        </select>
+        <select id="gallery-sector-select" onchange="renderGalleryTab()" class="light-select">
+          <option value="ALL">Todos los sectores</option>
+        </select>
+      </div>
+      <div id="gallery-grid" class="gallery-grid"></div>
+    </section>
+  </main>
+
+  <!-- Modal Motivos Rápidos al dejar Pendiente -->
+  <div id="defer-reason-modal" class="modal-overlay" onclick="handleModalBackdrop(event, 'defer-reason-modal')">
+    <div class="modal-card">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;">
+        <strong style="font-size:15.5px;color:#111310;">⏳ Motivo de Pendiente</strong>
+        <button type="button" onclick="closeDeferReasonModal()" style="background:#eef1e4;color:#2c3127;padding:6px 10px;border-radius:9px;font-weight:900;">✕</button>
+      </div>
+      <div id="defer-modal-sub" style="font-size:12px;font-weight:800;color:#5e6657;margin-bottom:6px;">
+        Torre · Departamento
+      </div>
+
+      <div class="quick-reasons-grid">
+        <button type="button" onclick="confirmMoveToPendingWithReason('Propietario no está')" class="btn-reason primary-reason">🚪 Propietario no está</button>
+        <button type="button" onclick="confirmMoveToPendingWithReason('No contestan')" class="btn-reason">📵 No contestan</button>
+        <button type="button" onclick="confirmMoveToPendingWithReason('Conserje no recibe')" class="btn-reason">🛡️ Conserje no recibe</button>
+        <button type="button" onclick="confirmMoveToPendingWithReason('Depto cerrado')" class="btn-reason">🔒 Depto cerrado</button>
+      </div>
+
+      <div style="display:flex;gap:6px;">
+        <input type="text" id="defer-custom-note" class="light-input" placeholder="Otro motivo opcional...">
+        <button type="button" onclick="confirmMoveToPendingWithReason(document.getElementById('defer-custom-note').value.trim() || 'Pendiente')" style="background:#ea580c;color:#ffffff;padding:8px 12px;border-radius:10px;font-size:12px;font-weight:900;white-space:nowrap;">Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Confirmar Foto (Carga al Carro vs Entrega) -->
+  <div id="photo-save-modal" class="modal-overlay" onclick="handleModalBackdrop(event, 'photo-save-modal')">
+    <div class="modal-card">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+        <strong id="photo-modal-heading" style="font-size:15px;color:#111310;">📷 Guardar Foto Evidencia</strong>
+        <button type="button" onclick="closePhotoSaveModal()" style="background:#eef1e4;color:#2c3127;padding:6px 10px;border-radius:9px;font-weight:900;">✕</button>
+      </div>
+
+      <div class="photo-preview-wrap">
+        <img id="modal-photo-preview" src="" alt="Vista previa">
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px;">
+        <label for="native-camera-input" class="tap-trigger" style="background:#111310;color:var(--mustard-bright);padding:8px;border-radius:10px;font-size:11.5px;font-weight:800;text-align:center;">🔄 Tomar otra</label>
+        <label for="native-gallery-input" class="tap-trigger" style="background:#eef1e4;color:#111310;border:1px solid #cbd5c0;padding:8px;border-radius:10px;font-size:11.5px;font-weight:800;text-align:center;">📁 Galería</label>
+      </div>
+
+      <div id="photo-mode-switch-block">
+        <div style="font-size:11px;font-weight:800;color:#4b5344;text-transform:uppercase;margin-bottom:5px;">Tipo de evidencia fotográfica:</div>
+        <div class="photo-type-switch">
+          <button type="button" id="ptype-btn-carga" onclick="setPhotoModalTipo('carga')" class="photo-type-btn carga selected">
+            📦 Foto Carga (+1)
+          </button>
+          <button type="button" id="ptype-btn-entrega" onclick="setPhotoModalTipo('entrega')" class="photo-type-btn entrega">
+            📸 Foto Entrega
+          </button>
+        </div>
+      </div>
+
+      <div id="photo-target-selectors-block">
+        <div style="font-size:11px;font-weight:800;color:#4b5344;text-transform:uppercase;margin-bottom:4px;">Sector · Torre · Departamento:</div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:9px;">
+          <select id="photo-sel-sector" onchange="onPhotoSectorSelectChange()" class="light-select"></select>
+          <select id="photo-sel-tower" onchange="onPhotoTowerSelectChange()" class="light-select"></select>
+          <select id="photo-sel-dept" onchange="onPhotoDeptSelectChange()" class="light-select"></select>
+        </div>
+      </div>
+
+      <div id="photo-mode-description" style="background:#f5f9e1;border:1px solid var(--mustard-primary);color:#111310;border-radius:10px;padding:8px 10px;font-size:11.5px;font-weight:800;margin-bottom:9px;">
+        Suma +1 paquete al carro en ruta y muestra la foto activa en el departamento.
+      </div>
+
+      <div id="photo-recipient-block" style="margin-bottom:8px;display:none;">
+        <div style="font-size:11px;font-weight:800;color:#6b21a8;text-transform:uppercase;margin-bottom:4px;">👤 Nombre de quien lo recepciona:</div>
+        <input type="text" id="photo-recipient-input" class="light-input" placeholder="Ej: Titular, Conserjería, Sra. Carmen...">
+      </div>
+
+      <input type="text" id="photo-note-input" class="light-input" placeholder="Nota opcional (ej: puerta depto, conserjería, recibo)..." style="margin-bottom:10px;">
+
+      <button type="button" id="btn-confirm-save-photo" onclick="confirmSavePhotoEvidence()" style="width:100%;background:#111310;color:var(--mustard-bright);padding:12px;border-radius:12px;font-size:13.5px;font-weight:900;">
+        ➕ Cargar +1 al Carro y Guardar Foto
+      </button>
+    </div>
+  </div>
+
+  <!-- Modal Editar Nombre de Quien Recibe -->
+  <div id="recipient-modal" class="modal-overlay" onclick="handleModalBackdrop(event, 'recipient-modal')">
+    <div class="modal-card">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
+        <strong id="recipient-modal-title" style="font-size:15.5px;color:#111310;">👤 Nombre a quien se entrega</strong>
+        <button type="button" onclick="closeRecipientModal()" style="background:#eef1e4;color:#2c3127;padding:6px 10px;border-radius:9px;font-weight:900;">✕</button>
+      </div>
+      <div id="recipient-modal-sub" style="font-size:12px;font-weight:700;color:#4b5344;margin-bottom:10px;">
+        Torre · Departamento
+      </div>
+
+      <input type="text" id="recipient-modal-input" onkeydown="if(event.key==='Enter'){event.preventDefault();saveRecipientModal();}" class="light-input" placeholder="Escribe el nombre de quien recibe..." style="margin-bottom:8px;font-size:14px;">
+
+      <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:12px;">
+        <button type="button" onclick="fillQuickRecipient('Titular')" style="background:#f3e8ff;color:#6b21a8;border:1px solid #d8b4fe;padding:5px 9px;border-radius:999px;font-size:11px;font-weight:800;">Titular</button>
+        <button type="button" onclick="fillQuickRecipient('Conserjería')" style="background:#f3e8ff;color:#6b21a8;border:1px solid #d8b4fe;padding:5px 9px;border-radius:999px;font-size:11px;font-weight:800;">Conserjería</button>
+        <button type="button" onclick="fillQuickRecipient('Familiar')" style="background:#f3e8ff;color:#6b21a8;border:1px solid #d8b4fe;padding:5px 9px;border-radius:999px;font-size:11px;font-weight:800;">Familiar</button>
+        <button type="button" onclick="fillQuickRecipient('Bajo puerta')" style="background:#f3e8ff;color:#6b21a8;border:1px solid #d8b4fe;padding:5px 9px;border-radius:999px;font-size:11px;font-weight:800;">Bajo puerta</button>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1.4fr;gap:8px;">
+        <button type="button" onclick="clearRecipientModalField()" style="background:#fff1f2;color:#be123c;border:1px solid #fecdd3;padding:10px;border-radius:11px;font-size:12px;font-weight:900;">🗑️ Borrar nombre</button>
+        <button type="button" onclick="saveRecipientModal()" style="background:#6b21a8;color:#ffffff;padding:10px;border-radius:11px;font-size:13px;font-weight:900;">💾 Guardar Nombre</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lightbox Pantalla Completa -->
+  <div id="lightbox-overlay" class="lightbox-overlay" onclick="if(event.target.id==='lightbox-overlay') closeLightbox()">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+      <button type="button" onclick="closeLightbox()" class="btn-back-pill">✕ Cerrar Foto</button>
+      <div style="display:flex;gap:5px;align-items:center;">
+        <span id="lightbox-tipo-badge" class="status-pill en_ruta">📦 Carga</span>
+        <span id="lightbox-status-badge" class="status-pill en_ruta">En Ruta</span>
+      </div>
+    </div>
+    <div class="lightbox-img-box">
+      <img id="lightbox-img" src="" alt="Evidencia">
+    </div>
+    <div class="lightbox-footer">
+      <div>
+        <div id="lightbox-title" style="font-size:14.5px;font-weight:900;">Sector · Torre · Depto</div>
+        <div id="lightbox-sub" style="font-size:12px;color:#cbd5c0;margin-top:2px;">Fecha · Hora</div>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap;">
+        <button type="button" onclick="downloadLightboxPhoto()" style="background:var(--mustard-bright);color:#111310;padding:9px 13px;border-radius:10px;font-size:12px;font-weight:900;">⬇️ Descargar foto</button>
+        <button type="button" id="btn-del-photo" onclick="handleDeleteLightboxPhoto()" style="background:#450a0a;color:#fecaca;border:1px solid #dc2626;padding:9px 12px;border-radius:10px;font-size:12px;font-weight:800;">🗑️ Eliminar foto</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Reiniciar Contadores -->
+  <div id="reset-modal" class="modal-overlay" onclick="handleModalBackdrop(event, 'reset-modal')">
+    <div class="modal-card" style="text-align:center;">
+      <div style="font-size:17px;font-weight:900;color:#111310;margin-bottom:6px;">¿Poner contadores de ruta en 0?</div>
+      <p style="font-size:13px;color:#2c3127;margin-bottom:12px;line-height:1.4;">
+        Los contadores en ruta volverán a <strong>0</strong>.<br>
+        <strong style="color:#3f6212;">Todas las fotos en IndexedDB (Carga y Entrega) y los nombres de residentes se conservan intactos.</strong>
+      </p>
+      <label style="display:flex;align-items:center;justify-content:center;gap:8px;font-size:12px;font-weight:800;color:#4b5344;margin-bottom:8px;">
+        <input type="checkbox" id="reset-pending-checkbox" style="width:16px;height:16px;">
+        Limpiar también lista de ⏳ Pendientes
+      </label>
+      <label style="display:flex;align-items:center;justify-content:center;gap:8px;font-size:12px;font-weight:800;color:#4b5344;margin-bottom:8px;">
+        <input type="checkbox" id="reset-logs-checkbox" style="width:16px;height:16px;">
+        Limpiar también historial de ✅ Entregados
+      </label>
+      <label style="display:flex;align-items:center;justify-content:center;gap:8px;font-size:12px;font-weight:800;color:#4b5344;margin-bottom:14px;">
+        <input type="checkbox" id="reset-names-checkbox" style="width:16px;height:16px;">
+        Borrar también nombres guardados en departamentos
+      </label>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <button type="button" onclick="closeResetModal()" style="background:#eef1e4;color:#2c3127;padding:10px;border-radius:11px;font-weight:800;">Cancelar</button>
+        <button type="button" onclick="executeResetCounters()" style="background:#e11d48;color:#ffffff;padding:10px;border-radius:11px;font-weight:900;">Confirmar 0</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const STORAGE_KEY = 'rutapack_dual_photos_v1';
+    const SIX_MONTHS_MS = 180 * 24 * 60 * 60 * 1000; // 6 meses (180 días)
+    const QUEUE_KEY = 'rutapack_offline_sync_queue_v1';
+    const DB_NAME = 'RutaPackEvidenceDB';
+    const DB_VERSION = 1;
+    const PHOTO_STORE = 'photos';
+    const DEPTOS_6 = ['11', '12', '21', '22', '31', '32'];
+    const DEPTOS_8 = ['11', '12', '21', '22', '31', '32', '41', '42'];
+
+    function buildTower(id, name, aptNums) {
+      return {
+        id,
+        name,
+        apartments: aptNums.map(num => ({
+          id: id + '_d_' + num,
+          number: num,
+          initial: 0,
+          remaining: 0,
+          delivered: 0,
+          recipientName: ''
+        }))
+      };
+    }
+
+    const DEFAULT_SECTORS = [
+      {
+        id: 'sec_2000',
+        name: 'Sector 2000',
+        towers: [
+          buildTower('t_1042', '1042', DEPTOS_6),
+          buildTower('t_1038', '1038', DEPTOS_6),
+          buildTower('t_1034', '1034', DEPTOS_6),
+          buildTower('t_1030', '1030', DEPTOS_6),
+          buildTower('t_1026', '1026', DEPTOS_6)
+        ]
+      },
+      {
+        id: 'sec_7000',
+        name: 'Sector 7000',
+        towers: [
+          buildTower('t_938', '938', DEPTOS_8),
+          buildTower('t_936', '936', DEPTOS_8),
+          buildTower('t_934', '934', DEPTOS_8)
+        ]
+      },
+      {
+        id: 'sec_8000',
+        name: 'Sector 8000',
+        towers: [
+          buildTower('t_922', '922', DEPTOS_8),
+          buildTower('t_926', '926', DEPTOS_8),
+          buildTower('t_932', '932', DEPTOS_8)
+        ]
+      },
+      {
+        id: 'sec_1000',
+        name: 'Sector 1000',
+        towers: [
+          buildTower('t_1002', '1002', DEPTOS_8),
+          buildTower('t_1006', '1006', DEPTOS_8),
+          buildTower('t_1010', '1010', DEPTOS_8)
+        ]
+      },
+      {
+        id: 'sec_4000',
+        name: 'Sector 4000',
+        towers: [
+          buildTower('t_920', '920', DEPTOS_6),
+          buildTower('t_924', '924', DEPTOS_6),
+          buildTower('t_928', '928', DEPTOS_6),
+          buildTower('t_930', '930', DEPTOS_6)
+        ]
+      },
+      {
+        id: 'sec_5000_6000',
+        name: 'Sector 5000-6000',
+        towers: [
+          buildTower('t_902', '902', DEPTOS_8),
+          buildTower('t_904', '904', DEPTOS_8),
+          buildTower('t_906', '906', DEPTOS_8),
+          buildTower('t_908', '908', DEPTOS_8),
+          buildTower('t_910', '910', DEPTOS_8),
+          buildTower('t_912', '912', DEPTOS_8)
+        ]
+      },
+      {
+        id: 'sec_4b',
+        name: 'Sector 4B',
+        towers: [
+          buildTower('t_1100', '1100', DEPTOS_6),
+          buildTower('t_1200', '1200', DEPTOS_6),
+          buildTower('t_1300', '1300', DEPTOS_6),
+          buildTower('t_1400', '1400', DEPTOS_6)
+        ]
+      }
+    ];
+
+    function migrateTower1042ToSector2000(parsed) {
+      if (!parsed || !Array.isArray(parsed.sectors)) return;
+      const sec2000 = parsed.sectors.find(s => s.id === 'sec_2000');
+      const sec5060 = parsed.sectors.find(s => s.id === 'sec_5000_6000');
+      if (!sec2000) return;
+
+      let tower1042 = null;
+      if (sec5060 && Array.isArray(sec5060.towers)) {
+        const idx = sec5060.towers.findIndex(t => t.id === 't_1042' || t.name === '1042');
+        if (idx !== -1) {
+          tower1042 = sec5060.towers.splice(idx, 1)[0];
+        }
+      }
+      const existingIdx = sec2000.towers.findIndex(t => t.id === 't_1042' || t.name === '1042');
+      if (existingIdx !== -1) {
+        tower1042 = sec2000.towers.splice(existingIdx, 1)[0];
+      }
+      if (!tower1042) {
+        tower1042 = buildTower('t_1042', '1042', DEPTOS_6);
+      }
+      sec2000.towers.unshift(tower1042);
+
+      if (Array.isArray(parsed.pendingItems)) {
+        parsed.pendingItems.forEach(item => {
+          if (item.towerId === 't_1042' || item.towerName === '1042') {
+            item.sectorId = 'sec_2000';
+            item.sectorName = 'Sector 2000';
+          }
+        });
+      }
+      if (Array.isArray(parsed.deliveryLogs)) {
+        parsed.deliveryLogs.forEach(log => {
+          if (log.towerId === 't_1042' || log.towerName === '1042') {
+            log.sectorId = 'sec_2000';
+            log.sectorName = 'Sector 2000';
+          }
+        });
+      }
+      if (parsed.lastTarget && parsed.lastTarget.towerId === 't_1042') {
+        parsed.lastTarget.sectorId = 'sec_2000';
+      }
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.sectors) && parsed.sectors.length === 7) {
+            migrateTower1042ToSector2000(parsed);
+            parsed.sectors.forEach(s => {
+              s.towers.forEach(t => {
+                t.apartments.forEach(a => {
+                  a.initial = Number(a.initial) || 0;
+                  a.remaining = Number(a.remaining) || 0;
+                  a.delivered = Number(a.delivered) || 0;
+                  a.recipientName = typeof a.recipientName === 'string' ? a.recipientName : '';
+                });
+              });
+            });
+            const cutoff6M = Date.now() - SIX_MONTHS_MS;
+            const rawLogs = Array.isArray(parsed.deliveryLogs) ? parsed.deliveryLogs : [];
+            const expiredPhotoIds = [];
+            const freshLogs = rawLogs.filter(log => {
+              const ts = Number(log.timestamp) || 0;
+              const isExpired = ts > 0 && ts < cutoff6M;
+              if (isExpired && Array.isArray(log.photoIds)) {
+                expiredPhotoIds.push(...log.photoIds);
+              }
+              return !isExpired;
+            });
+            if (expiredPhotoIds.length > 0) {
+              try {
+                const prevQueue = JSON.parse(localStorage.getItem('rutapack_expired_photo_ids_v1') || '[]');
+                const merged = Array.from(new Set([...prevQueue, ...expiredPhotoIds]));
+                localStorage.setItem('rutapack_expired_photo_ids_v1', JSON.stringify(merged));
+              } catch (e) {}
+            }
+            const cleanedState = {
+              sectors: parsed.sectors,
+              pendingItems: Array.isArray(parsed.pendingItems) ? parsed.pendingItems : [],
+              deliveryLogs: freshLogs,
+              showEmptyDepts: Boolean(parsed.showEmptyDepts),
+              lastTarget: parsed.lastTarget || { sectorId: 'sec_2000', towerId: 't_1042', aptId: 't_1042_d_11' }
+            };
+            if (freshLogs.length !== rawLogs.length) {
+              try { localStorage.setItem(STORAGE_KEY, JSON.stringify(cleanedState)); } catch (e) {}
+            }
+            return cleanedState;
+          }
+        }
+      } catch (e) {}
+      return {
+        sectors: JSON.parse(JSON.stringify(DEFAULT_SECTORS)),
+        pendingItems: [],
+        deliveryLogs: [],
+        showEmptyDepts: false,
+        lastTarget: { sectorId: 'sec_2000', towerId: 't_1042', aptId: 't_1042_d_11' }
+      };
+    }
+
+    let state = loadState();
+    let offlineQueue = [];
+    try { offlineQueue = JSON.parse(localStorage.getItem(QUEUE_KEY) || '[]'); } catch (e) { offlineQueue = []; }
+
+    let photoRecords = [];
+    let currentTab = 'sectors';
+    let selectedSectorId = null;
+    let selectedTowerId = null;
+
+    // Estados de navegación en burbujas para Pendientes y Entregados
+    let pendingDisplayMode = 'list'; // 'bubbles' | 'list'
+    let pendBubbleSectorId = null;
+    let pendBubbleTowerId = null;
+
+    let deliveredDisplayMode = 'list'; // 'bubbles' | 'list'
+    let delBubbleSectorId = null;
+    let delBubbleTowerId = null;
+
+    let pendingPhotoDataUrl = '';
+    let activePhotoTipo = 'carga'; // 'carga' | 'entrega'
+    let specialContext = null;
+    let lightboxPhoto = null;
+    let deletePhotoArmed = false;
+    let deletePhotoTimer = null;
+    let recipientEditContext = null;
+    let deferTargetContext = null;
+
+    function escapeHTML(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    function enqueueOfflineAction(type, payload) {
+      offlineQueue.push({ id: Date.now() + '_' + Math.random().toString(36).slice(2, 6), type, payload, ts: new Date().toISOString() });
+      try { localStorage.setItem(QUEUE_KEY, JSON.stringify(offlineQueue)); } catch (e) {}
+      if (navigator.onLine) flushOfflineQueue();
+    }
+
+    function flushOfflineQueue() {
+      if (!offlineQueue.length) return;
+      offlineQueue = [];
+      try { localStorage.setItem(QUEUE_KEY, '[]'); } catch (e) {}
+    }
+    window.addEventListener('online', flushOfflineQueue);
+
+    /* =========================================================
+       INDEXEDDB PROTEGIDO PARA FOTOS (CARGA Y ENTREGA)
+       ========================================================= */
+    function openEvidenceDB() {
+      return new Promise((resolve, reject) => {
+        if (!('indexedDB' in window)) {
+          reject(new Error('Sin IndexedDB'));
+          return;
+        }
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains(PHOTO_STORE)) {
+            const store = db.createObjectStore(PHOTO_STORE, { keyPath: 'id' });
+            store.createIndex('aptId', 'aptId', { unique: false });
+            store.createIndex('sectorId', 'sectorId', { unique: false });
+            store.createIndex('status', 'status', { unique: false });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function loadPhotosFromDB() {
+      try {
+        const db = await openEvidenceDB();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(PHOTO_STORE, 'readonly');
+          const req = tx.objectStore(PHOTO_STORE).getAll();
+          req.onsuccess = async () => {
+            const rawRows = Array.isArray(req.result) ? req.result : [];
+            const cutoff6M = Date.now() - SIX_MONTHS_MS;
+            let queuedExpiredIds = new Set();
+            try {
+              const q = JSON.parse(localStorage.getItem('rutapack_expired_photo_ids_v1') || '[]');
+              if (Array.isArray(q)) queuedExpiredIds = new Set(q);
+            } catch (e) {}
+
+            const rows = [];
+            for (const r of rawRows) {
+              const ts = Number(r.timestamp) || 0;
+              const isExpiredDelivered = (r.status === 'entregado' && ts > 0 && ts < cutoff6M);
+              const isQueuedFromExpiredLog = queuedExpiredIds.has(r.id);
+              if (isExpiredDelivered || isQueuedFromExpiredLog) {
+                try { await deletePhotoFromDB(r.id); } catch (e) {}
+                queuedExpiredIds.delete(r.id);
+                continue;
+              }
+              if (!r.tipo) r.tipo = r.status === 'entregado' ? 'entrega' : 'carga';
+              if ((r.towerId === 't_1042' || r.towerName === '1042') && r.sectorId !== 'sec_2000') {
+                r.sectorId = 'sec_2000';
+                r.sectorName = 'Sector 2000';
+                try { await savePhotoToDB(r); } catch (e) {}
+              }
+              rows.push(r);
+            }
+            try {
+              localStorage.setItem('rutapack_expired_photo_ids_v1', JSON.stringify(Array.from(queuedExpiredIds)));
+            } catch (e) {}
+            rows.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+            photoRecords = rows;
+            resolve(rows);
+          };
+          req.onerror = () => reject(req.error);
+        });
+      } catch (e) {
+        photoRecords = [];
+        return [];
+      }
+    }
+
+    async function savePhotoToDB(rec) {
+      const db = await openEvidenceDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(PHOTO_STORE, 'readwrite');
+        const req = tx.objectStore(PHOTO_STORE).put(rec);
+        req.onsuccess = () => resolve(rec);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function deletePhotoFromDB(photoId) {
+      const db = await openEvidenceDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(PHOTO_STORE, 'readwrite');
+        const req = tx.objectStore(PHOTO_STORE).delete(photoId);
+        req.onsuccess = () => resolve(true);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    /* =========================================================
+       UTILIDADES DE FECHA/HORA Y CÁLCULOS
+       ========================================================= */
+    function formatDateDDMMYYYY(d = new Date()) {
+      const dd = String(d.getDate()).padStart(2, '0');
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const yyyy = d.getFullYear();
+      return `${dd}/${mm}/${yyyy}`;
+    }
+
+    function formatTimeHHMMSS(d = new Date()) {
+      const hh = String(d.getHours()).padStart(2, '0');
+      const min = String(d.getMinutes()).padStart(2, '0');
+      const ss = String(d.getSeconds()).padStart(2, '0');
+      return `${hh}:${min}:${ss}`;
+    }
+
+    function getActiveLoadPhotosForApt(aptId) {
+      return photoRecords.filter(p => p.aptId === aptId && p.status === 'en_ruta');
+    }
+
+    function getActiveLoadPhotosCountForSector(sectorId) {
+      return photoRecords.filter(p => p.sectorId === sectorId && p.status === 'en_ruta').length;
+    }
+
+    function getSectorPendingCount(sectorId) {
+      return state.pendingItems.filter(p => p.sectorId === sectorId).length;
+    }
+
+    function getTowerPendingCount(towerId) {
+      return state.pendingItems.filter(p => p.towerId === towerId).length;
+    }
+
+    function getTowerTotals(tower) {
+      let initial = 0, remaining = 0, delivered = 0;
+      tower.apartments.forEach(a => {
+        initial += a.initial;
+        remaining += a.remaining;
+        delivered += a.delivered;
+      });
+      return {
+        initial,
+        remaining,
+        delivered,
+        pending: getTowerPendingCount(tower.id)
+      };
+    }
+
+    function getSectorTotals(sector) {
+      let initial = 0, remaining = 0, delivered = 0;
+      sector.towers.forEach(t => {
+        const tot = getTowerTotals(t);
+        initial += tot.initial;
+        remaining += tot.remaining;
+        delivered += tot.delivered;
+      });
+      return {
+        initial,
+        remaining,
+        delivered,
+        pending: getSectorPendingCount(sector.id)
+      };
+    }
+
+    function getGlobalTotals() {
+      let remaining = 0, delivered = 0;
+      state.sectors.forEach(s => {
+        const tot = getSectorTotals(s);
+        remaining += tot.remaining;
+        delivered += tot.delivered;
+      });
+      const pending = state.pendingItems.length;
+      return {
+        loaded: remaining + pending + delivered,
+        remaining,
+        pending,
+        delivered
+      };
+    }
+
+    function updateHeaderMetrics() {
+      const g = getGlobalTotals();
+      document.getElementById('stat-total').textContent = g.loaded;
+      document.getElementById('stat-remaining').textContent = g.remaining;
+      document.getElementById('stat-pending').textContent = g.pending;
+      document.getElementById('stat-delivered').textContent = g.delivered;
+
+      document.getElementById('tab-cnt-route').textContent = `(${g.remaining})`;
+      document.getElementById('tab-cnt-pending').textContent = `(${g.pending})`;
+      document.getElementById('tab-cnt-delivered').textContent = `(${g.delivered})`;
+      document.getElementById('tab-cnt-photos').textContent = `(${photoRecords.length})`;
+    }
+
+    /* =========================================================
+       NAVEGACIÓN ENTRE LAS 4 PESTAÑAS PRINCIPALES
+       ========================================================= */
+    function switchTab(tabName) {
+      currentTab = tabName;
+      ['sectors', 'pending', 'delivered', 'gallery'].forEach(t => {
+        document.getElementById('tab-btn-' + t).classList.toggle('active', t === tabName);
+        document.getElementById('view-' + t).classList.toggle('active', t === tabName);
+      });
+
+      if (tabName === 'sectors') renderCurrentSectorsLevel();
+      else if (tabName === 'pending') renderPendingTab();
+      else if (tabName === 'delivered') renderDeliveredLogsTab();
+      else if (tabName === 'gallery') renderGalleryTab();
+    }
+
+    /* =========================================================
+       ZONA 1: LAS 7 BURBUJAS SIEMPRE VISIBLES
+       ========================================================= */
+    function renderCurrentSectorsLevel() {
+      updateHeaderMetrics();
+      const bubblesLvl = document.getElementById('sectors-bubbles-level');
+      const towersLvl = document.getElementById('sector-towers-level');
+      const deptsLvl = document.getElementById('tower-depts-level');
+
+      if (selectedSectorId && selectedTowerId) {
+        bubblesLvl.style.display = 'none';
+        towersLvl.style.display = 'none';
+        deptsLvl.style.display = 'block';
+        renderTowerDeptsView();
+      } else if (selectedSectorId) {
+        bubblesLvl.style.display = 'none';
+        towersLvl.style.display = 'block';
+        deptsLvl.style.display = 'none';
+        renderSectorTowersView();
+      } else {
+        bubblesLvl.style.display = 'block';
+        towersLvl.style.display = 'none';
+        deptsLvl.style.display = 'none';
+        renderSevenSectorBubbles();
+      }
+    }
+
+    function renderSevenSectorBubbles() {
+      const grid = document.getElementById('bubbles-grid');
+      grid.innerHTML = state.sectors.map(sec => {
+        const tot = getSectorTotals(sec);
+        const activeLoadPhotos = getActiveLoadPhotosCountForSector(sec.id);
+
+        let cls = '';
+        if (tot.remaining > 0) cls = 'has-active';
+        else if (tot.pending > 0) cls = 'only-deferred';
+        else if (tot.delivered > 0) cls = 'all-done';
+
+        const routeLabel = tot.remaining > 0
+          ? `Quedan: ${tot.remaining}`
+          : (tot.pending > 0 ? 'Con pendientes' : (tot.delivered > 0 ? '✓ Completado' : 'Quedan: 0'));
+
+        return `
+          <button type="button" onclick="openSectorTowers('${sec.id}')" class="sector-bubble ${cls}">
+            <div class="bubble-sector-name">${sec.name}</div>
+            <div class="bubble-towers-meta">${sec.towers.length} torres</div>
+            <div class="bubble-route-badge">${routeLabel}</div>
+            <div class="bubble-badges-row">
+              ${tot.pending > 0 ? `<span class="bubble-deferred-pill">⏳ ${tot.pending} pend.</span>` : ''}
+              ${activeLoadPhotos > 0 ? `<span class="bubble-photo-pill">📦 ${activeLoadPhotos}</span>` : ''}
+            </div>
+            <div class="bubble-progress-text">Entregados: ${tot.delivered}</div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function openSectorTowers(sectorId) {
+      selectedSectorId = sectorId;
+      selectedTowerId = null;
+      renderCurrentSectorsLevel();
+    }
+
+    function backToSectorBubbles() {
+      selectedSectorId = null;
+      selectedTowerId = null;
+      renderCurrentSectorsLevel();
+    }
+
+    function renderSectorTowersView() {
+      const sec = state.sectors.find(s => s.id === selectedSectorId);
+      if (!sec) return;
+      const sTot = getSectorTotals(sec);
+      document.getElementById('sector-level-title').textContent = sec.name;
+      document.getElementById('sector-level-sub').textContent =
+        `Quedan: ${sTot.remaining} · ⏳ Pendientes: ${sTot.pending}`;
+
+      const grid = document.getElementById('towers-grid');
+      grid.innerHTML = sec.towers.map(tow => {
+        const tTot = getTowerTotals(tow);
+        let cls = '';
+        if (tTot.remaining > 0) cls = 'has-active';
+        else if (tTot.pending > 0) cls = 'only-deferred';
+        else if (tTot.delivered > 0) cls = 'all-done';
+
+        const pillLabel = tTot.remaining > 0
+          ? `Quedan: ${tTot.remaining}`
+          : (tTot.pending > 0 ? `⏳ ${tTot.pending} pend.` : (tTot.delivered > 0 ? `✓ ${tTot.delivered} ent.` : '0 paq'));
+
+        return `
+          <button type="button" onclick="openTowerDepts('${sec.id}', '${tow.id}')" class="tower-card ${cls}">
+            <span class="tower-card-label">Torre</span>
+            <span class="tower-card-num">${tow.name}</span>
+            <span class="tower-card-pill">${pillLabel}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function openTowerDepts(sectorId, towerId) {
+      selectedSectorId = sectorId;
+      selectedTowerId = towerId;
+      renderCurrentSectorsLevel();
+    }
+
+    function backToSectorTowers() {
+      selectedTowerId = null;
+      renderCurrentSectorsLevel();
+    }
+
+    function toggleShowEmptyDepts() {
+      state.showEmptyDepts = !state.showEmptyDepts;
+      saveState();
+      renderTowerDeptsView();
+    }
+
+    function renderTowerDeptsView() {
+      const sec = state.sectors.find(s => s.id === selectedSectorId);
+      const tow = sec?.towers.find(t => t.id === selectedTowerId);
+      if (!sec || !tow) return;
+
+      const tTot = getTowerTotals(tow);
+      document.getElementById('tower-level-title').textContent = `Torre ${tow.name}`;
+      document.getElementById('tower-level-sub').textContent =
+        `Quedan: ${tTot.remaining} · ⏳ Pend: ${tTot.pending} · ${sec.name}`;
+      document.getElementById('btn-toggle-empty').classList.toggle('active', state.showEmptyDepts);
+
+      const grid = document.getElementById('depts-grid');
+      const anyVisible = tow.apartments.some(a => a.remaining > 0 || getActiveLoadPhotosForApt(a.id).length > 0 || state.showEmptyDepts);
+
+      grid.innerHTML = anyVisible
+        ? tow.apartments.map(apt => buildDeptCardHTML(sec.id, tow.id, apt)).join('')
+        : `<p style="grid-column:1/-1;text-align:center;color:#5e6657;font-weight:800;padding:24px 12px;">
+            Sin paquetes activos en Torre ${tow.name}.<br>
+            Los entregados están en "✅ Entregados" y los pendientes en "⏳ Pendientes".<br>
+            Toca "Ver deptos en 0" para ver todos los departamentos.
+          </p>`;
+
+      document.getElementById('other-towers-pills').innerHTML = sec.towers.map(t => {
+        const tot = getTowerTotals(t);
+        const cls = [
+          'tower-pill-btn',
+          t.id === tow.id ? 'current' : (tot.remaining > 0 ? 'has-active' : '')
+        ].filter(Boolean).join(' ');
+        return `<button type="button" onclick="openTowerDepts('${sec.id}', '${t.id}')" class="${cls}">T.${t.name} (${tot.remaining})</button>`;
+      }).join('');
+    }
+
+    function buildDeptCardHTML(secId, towId, apt) {
+      const hasActive = apt.remaining > 0;
+      const activePhotos = getActiveLoadPhotosForApt(apt.id);
+      const hasRecipient = Boolean((apt.recipientName || '').trim());
+      const hasAnyActiveWork = hasActive || activePhotos.length > 0;
+      const hideCard = !hasAnyActiveWork && !state.showEmptyDepts;
+
+      const cardCls = [
+        'dept-card',
+        hasActive ? 'has-active' : '',
+        hideCard ? 'hidden-empty' : ''
+      ].filter(Boolean).join(' ');
+
+      const badgeText = hasActive ? `${apt.remaining} en ruta` : '0 paq';
+      const recipientBadgeHTML = hasRecipient
+        ? `<span class="dept-recipient-badge" title="Recibe: ${escapeHTML(apt.recipientName)}">👤 ${escapeHTML(apt.recipientName)}</span>`
+        : '';
+
+      let thumbsHTML = '';
+      if (activePhotos.length > 0) {
+        thumbsHTML = `<div class="dept-thumbs-bar">` +
+          activePhotos.slice(0, 3).map(ph => `
+            <button type="button" onclick="openLightboxById('${ph.id}')" class="dept-thumb-btn" title="Foto de Carga (${ph.timeStr})">
+              <img src="${ph.imageDataUrl}" alt="Foto Carga Depto ${apt.number}">
+            </button>
+          `).join('') +
+          `<span class="dept-photo-badge">📦 ${activePhotos.length}</span>` +
+        `</div>`;
+      }
+
+      return `
+        <div id="dept-cell-${apt.id}" class="${cardCls}">
+          <button type="button" onclick="deliverOneDept('${secId}','${towId}','${apt.id}')" class="dept-tap-deliver">
+            <span class="dept-tag-top">Depto</span>
+            <span class="dept-big-num">${apt.number}</span>
+            <span class="dept-main-badge">${badgeText}</span>
+            ${recipientBadgeHTML}
+          </button>
+          ${thumbsHTML}
+          <div class="dept-actions-grid">
+            <label for="native-camera-input" onclick="setDeptCameraTarget('${secId}','${towId}','${apt.id}','carga')" class="tap-trigger dept-btn-cell dept-btn-photo-load">📷 Carga (+1)</label>
+            <label for="native-camera-input" onclick="setDeptCameraTarget('${secId}','${towId}','${apt.id}','entrega')" class="tap-trigger dept-btn-cell dept-btn-photo-del">📸 Foto Entrega</label>
+            <button type="button" onclick="moveOneToPending('${secId}','${towId}','${apt.id}','Propietario no está')" ${!hasActive ? 'disabled' : ''} class="dept-btn-cell dept-btn-defer full-span">⏳ Pendiente (Propietario no está)</button>
+          </div>
+          <div class="dept-adj-row">
+            <button type="button" onclick="adjustDeptCount('${secId}','${towId}','${apt.id}', -1)" class="btn-adj minus">−</button>
+            <button type="button" onclick="adjustDeptCount('${secId}','${towId}','${apt.id}', 1)" class="btn-adj plus">+</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function patchSingleDeptDOM(sec, tow, apt) {
+      const oldCell = document.getElementById('dept-cell-' + apt.id);
+      if (oldCell) {
+        const wrap = document.createElement('div');
+        wrap.innerHTML = buildDeptCardHTML(sec.id, tow.id, apt).trim();
+        oldCell.replaceWith(wrap.firstElementChild);
+      }
+      const tTot = getTowerTotals(tow);
+      const sub = document.getElementById('tower-level-sub');
+      if (sub) sub.textContent = `Quedan: ${tTot.remaining} · ⏳ Pend: ${tTot.pending} · ${sec.name}`;
+      updateHeaderMetrics();
+      saveState();
+    }
+
+    /* Transfiere fotos activas de carga ('en_ruta') del depto hacia 'entregado' */
+    async function transferEnRutaPhotosToDelivered(aptId, dateStr, timeStr, onlyOldestOne = false) {
+      const enRutaList = photoRecords
+        .filter(p => p.aptId === aptId && p.status === 'en_ruta')
+        .sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
+
+      if (!enRutaList.length) return [];
+      const toMove = onlyOldestOne ? [enRutaList[0]] : enRutaList;
+      const movedIds = [];
+
+      for (const ph of toMove) {
+        ph.status = 'entregado';
+        ph.deliveredDateStr = dateStr;
+        ph.deliveredTimeStr = timeStr;
+        movedIds.push(ph.id);
+        try {
+          await savePhotoToDB(ph);
+        } catch (e) {}
+      }
+      return movedIds;
+    }
+
+    /* Mueve la foto activa de carga ('en_ruta') del depto hacia 'pendiente' */
+    async function moveEnRutaPhotosToPending(aptId, onlyOldestOne = false) {
+      const enRutaList = photoRecords
+        .filter(p => p.aptId === aptId && p.status === 'en_ruta')
+        .sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
+
+      if (!enRutaList.length) return [];
+      const toMove = onlyOldestOne ? [enRutaList[0]] : enRutaList;
+      const movedIds = [];
+
+      for (const ph of toMove) {
+        ph.status = 'pendiente';
+        movedIds.push(ph.id);
+        try {
+          await savePhotoToDB(ph);
+        } catch (e) {}
+      }
+      return movedIds;
+    }
+
+    function createDeliveryLog(sec, tow, apt, qty, method, photoIds = [], note = '', recipientName = '') {
+      const now = new Date();
+      const finalRecipient = (recipientName || apt.recipientName || '').trim();
+      const entry = {
+        id: 'del_' + now.getTime() + '_' + Math.random().toString(36).slice(2, 6),
+        timestamp: now.getTime(),
+        dateStr: formatDateDDMMYYYY(now),
+        timeStr: formatTimeHHMMSS(now),
+        sectorId: sec.id,
+        sectorName: sec.name,
+        towerId: tow.id,
+        towerName: tow.name,
+        aptId: apt.id,
+        deptNumber: apt.number,
+        recipientName: finalRecipient,
+        qty,
+        method,
+        photoIds,
+        note
+      };
+      state.deliveryLogs.unshift(entry);
+      enqueueOfflineAction('DELIVERY_LOG', entry);
+      return entry;
+    }
+
+    /* Entregar 1 paquete tocando el cuadro del departamento */
+    async function deliverOneDept(sectorId, towerId, aptId) {
+      const sec = state.sectors.find(s => s.id === sectorId);
+      const tow = sec?.towers.find(t => t.id === towerId);
+      const apt = tow?.apartments.find(a => a.id === aptId);
+      if (!apt) return;
+
+      if (apt.remaining <= 0) {
+        showToast(`Sin paquetes en ruta en Depto ${apt.number}`);
+        return;
+      }
+
+      const now = new Date();
+      const dateStr = formatDateDDMMYYYY(now);
+      const timeStr = formatTimeHHMMSS(now);
+
+      apt.remaining -= 1;
+      apt.delivered += 1;
+
+      const willReachZero = (apt.remaining === 0);
+      const transferredPhotoIds = await transferEnRutaPhotosToDelivered(apt.id, dateStr, timeStr, !willReachZero);
+      const log = createDeliveryLog(sec, tow, apt, 1, 'Entrega en ruta', transferredPhotoIds, '', apt.recipientName);
+
+      patchSingleDeptDOM(sec, tow, apt);
+      if (willReachZero && !state.showEmptyDepts) {
+        renderTowerDeptsView();
+      }
+      const recMsg = log.recipientName ? ` · 👤 ${log.recipientName}` : '';
+      showToast(`✅ Entregado T.${tow.name} D.${apt.number}${recMsg} · ${log.timeStr}`);
+    }
+
+    /* Modal de motivos rápidos para dejar pendiente */
+    function openDeferReasonModal(sectorId, towerId, aptId) {
+      const sec = state.sectors.find(s => s.id === sectorId);
+      const tow = sec?.towers.find(t => t.id === towerId);
+      const apt = tow?.apartments.find(a => a.id === aptId);
+      if (!sec || !tow || !apt || apt.remaining <= 0) return;
+
+      deferTargetContext = { sectorId, towerId, aptId };
+      document.getElementById('defer-modal-sub').textContent = `${sec.name} · Torre ${tow.name} · Depto ${apt.number}`;
+      document.getElementById('defer-custom-note').value = '';
+      document.getElementById('defer-reason-modal').classList.add('open');
+    }
+
+    function closeDeferReasonModal() {
+      deferTargetContext = null;
+      document.getElementById('defer-reason-modal').classList.remove('open');
+    }
+
+    async function confirmMoveToPendingWithReason(reasonText) {
+      if (!deferTargetContext) return;
+      const { sectorId, towerId, aptId } = deferTargetContext;
+      closeDeferReasonModal();
+      await moveOneToPending(sectorId, towerId, aptId, reasonText || 'Propietario no está');
+    }
+
+    /* Dejar 1 paquete como pendiente: sale de la burbuja/torre activa junto con su foto de carga */
+    async function moveOneToPending(sectorId, towerId, aptId, reasonNote = '') {
+      const sec = state.sectors.find(s => s.id === sectorId);
+      const tow = sec?.towers.find(t => t.id === towerId);
+      const apt = tow?.apartments.find(a => a.id === aptId);
+      if (!apt || apt.remaining <= 0) return;
+
+      apt.remaining -= 1;
+      const willReachZero = (apt.remaining === 0);
+      const movedPhotoIds = await moveEnRutaPhotosToPending(apt.id, !willReachZero);
+
+      const now = new Date();
+      const pendingObj = {
+        id: 'pend_' + now.getTime() + '_' + Math.random().toString(36).slice(2, 6),
+        timestamp: now.getTime(),
+        dateStr: formatDateDDMMYYYY(now),
+        timeStr: formatTimeHHMMSS(now),
+        sectorId: sec.id,
+        sectorName: sec.name,
+        towerId: tow.id,
+        towerName: tow.name,
+        aptId: apt.id,
+        deptNumber: apt.number,
+        recipientName: (apt.recipientName || '').trim(),
+        photoIds: movedPhotoIds,
+        note: reasonNote
+      };
+      state.pendingItems.unshift(pendingObj);
+      enqueueOfflineAction('DEFER_PENDING', pendingObj);
+
+      patchSingleDeptDOM(sec, tow, apt);
+      if (willReachZero && !state.showEmptyDepts) {
+        renderTowerDeptsView();
+      }
+      showToast(`⏳ Pendiente (${reasonNote}): T.${tow.name} · Depto ${apt.number}`);
+    }
+
+    function adjustDeptCount(sectorId, towerId, aptId, delta) {
+      const sec = state.sectors.find(s => s.id === sectorId);
+      const tow = sec?.towers.find(t => t.id === towerId);
+      const apt = tow?.apartments.find(a => a.id === aptId);
+      if (!apt) return;
+
+      if (delta > 0) {
+        apt.initial += 1;
+        apt.remaining += 1;
+      } else if (delta < 0 && apt.remaining > 0) {
+        apt.remaining -= 1;
+        if (apt.initial > 0) apt.initial -= 1;
+      } else {
+        return;
+      }
+      patchSingleDeptDOM(sec, tow, apt);
+      if (apt.remaining === 0 && !state.showEmptyDepts) {
+        renderTowerDeptsView();
+      }
+    }
+
+    function handleQuickBatchLoad(e) {
+      e.preventDefault();
+      const input = document.getElementById('quick-load-input');
+      const raw = input.value.trim();
+      if (!raw) return;
+
+      const match = raw.match(/^(\S+)[\s./-]+(\S+)(?:[\sx*]+(\d+))?$/i);
+      if (!match) {
+        showToast('Usa formato: Torre Depto Cant (ej: 1042 11 2)');
+        return;
+      }
+
+      const [, towerQuery, deptQuery, qtyStr] = match;
+      const qty = Math.max(1, parseInt(qtyStr || '1', 10));
+
+      for (const sec of state.sectors) {
+        const tow = sec.towers.find(t => t.name.toLowerCase() === towerQuery.toLowerCase());
+        if (tow) {
+          const apt = tow.apartments.find(a => a.number.toLowerCase() === deptQuery.toLowerCase());
+          if (apt) {
+            apt.initial += qty;
+            apt.remaining += qty;
+            input.value = '';
+            saveState();
+            enqueueOfflineAction('BATCH_LOAD', { tower: tow.name, dept: apt.number, qty });
+            renderCurrentSectorsLevel();
+            showToast(`+${qty} en Torre ${tow.name} · Depto ${apt.number}`);
+            return;
+          }
+        }
+      }
+      showToast('No se encontró esa Torre o Depto');
+    }
+
+    /* =========================================================
+       ZONA 2: PESTAÑA DEDICADA "⏳ PENDIENTES" (BURBUJAS + LISTA)
+       ========================================================= */
+    function setPendingDisplayMode(mode) {
+      pendingDisplayMode = mode;
+      document.getElementById('pend-mode-bubbles-btn').classList.toggle('active', mode === 'bubbles');
+      document.getElementById('pend-mode-list-btn').classList.toggle('active', mode === 'list');
+      renderPendingTab();
+    }
+
+    function openPendingBubbleSector(secId) {
+      pendBubbleSectorId = secId;
+      pendBubbleTowerId = null;
+      renderPendingTab();
+    }
+
+    function backPendingToSectors() {
+      pendBubbleSectorId = null;
+      pendBubbleTowerId = null;
+      renderPendingTab();
+    }
+
+    function openPendingBubbleTower(secId, towId) {
+      pendBubbleSectorId = secId;
+      pendBubbleTowerId = towId;
+      renderPendingTab();
+    }
+
+    function backPendingToTowers() {
+      pendBubbleTowerId = null;
+      renderPendingTab();
+    }
+
+    function buildPendingCardHTML(item) {
+      const linkedPhotos = (item.photoIds || [])
+        .map(pid => photoRecords.find(p => p.id === pid))
+        .filter(Boolean);
+
+      const mediaHTML = linkedPhotos.length
+        ? `<button type="button" onclick="openLightboxById('${linkedPhotos[0].id}')" class="pending-thumb-btn" title="Ver foto (${linkedPhotos.length})">
+             <img src="${linkedPhotos[0].imageDataUrl}" alt="Foto pendiente">
+           </button>`
+        : `<div class="pending-no-photo">📦<br>Sin foto</div>`;
+
+      const extraPhotosTag = linkedPhotos.length > 1
+        ? `<span style="background:#ffedd5;color:#9a3412;padding:2px 6px;border-radius:999px;font-size:10px;font-weight:900;">+${linkedPhotos.length - 1} fotos</span>`
+        : '';
+
+      const recipientHTML = item.recipientName
+        ? `<div><span class="recipient-tag-inline">👤 Recibe: ${escapeHTML(item.recipientName)}</span></div>`
+        : '';
+
+      return `
+        <div class="pending-card">
+          <div class="pending-card-top">
+            ${mediaHTML}
+            <div style="flex:1;min-width:0;">
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                <strong style="font-size:14.5px;color:#111310;">Torre ${item.towerName} · Depto ${item.deptNumber}</strong>
+                ${extraPhotosTag}
+              </div>
+              ${recipientHTML}
+              <div style="font-size:11.5px;font-weight:800;color:#c2410c;margin-top:2px;">${item.sectorName} · ⏳ ${item.dateStr} ${item.timeStr}</div>
+              ${item.note ? `<div style="font-size:11.5px;font-weight:800;color:#111310;margin-top:2px;">🚪 Motivo: ${escapeHTML(item.note)}</div>` : ''}
+            </div>
+          </div>
+          <div class="pending-actions-row">
+            <button type="button" onclick="deliverFromPending('${item.id}')" class="btn-pend-deliver">✅ Marcar Entregado</button>
+            <label for="native-camera-input" onclick="preparePendingDeliverWithPhoto('${item.id}')" class="tap-trigger btn-pend-deliver-photo">📸 Entregar con Foto</label>
+            <button type="button" onclick="returnPendingToRoute('${item.id}')" class="btn-pend-return">↩ Devolver a Ruta</button>
+            <button type="button" onclick="openPendingRecipientModal('${item.id}')" class="btn-pend-name">👤 Recibe</button>
+            <label for="native-camera-input" onclick="preparePendingAttachPhoto('${item.id}')" class="tap-trigger btn-pend-photo">📷 Foto</label>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderPendingTab() {
+      document.getElementById('pending-banner-sub').textContent =
+        `${state.pendingItems.length} ${state.pendingItems.length === 1 ? 'paquete pendiente' : 'paquetes pendientes'} fuera de las burbujas`;
+
+      const btnAll = document.getElementById('btn-return-all-pending');
+      btnAll.disabled = state.pendingItems.length === 0;
+      btnAll.style.opacity = state.pendingItems.length === 0 ? '0.5' : '1';
+
+      const bubblesWrapper = document.getElementById('pending-bubbles-wrapper');
+      const listWrapper = document.getElementById('pending-list-wrapper');
+
+      if (pendingDisplayMode === 'bubbles') {
+        bubblesWrapper.style.display = 'block';
+        listWrapper.style.display = 'none';
+
+        const secLevel = document.getElementById('pending-bubbles-sectors');
+        const towLevel = document.getElementById('pending-bubbles-towers');
+        const depLevel = document.getElementById('pending-bubbles-depts');
+
+        if (pendBubbleSectorId && pendBubbleTowerId) {
+          secLevel.style.display = 'none';
+          towLevel.style.display = 'none';
+          depLevel.style.display = 'block';
+
+          const sec = state.sectors.find(s => s.id === pendBubbleSectorId);
+          const tow = sec?.towers.find(t => t.id === pendBubbleTowerId);
+          const items = state.pendingItems.filter(p => p.towerId === pendBubbleTowerId);
+          document.getElementById('pend-tow-title').textContent = `Torre ${tow ? tow.name : ''}`;
+          document.getElementById('pend-tow-sub').textContent = `${items.length} pendientes`;
+          document.getElementById('pending-bubble-items-list').innerHTML = items.length
+            ? items.map(buildPendingCardHTML).join('')
+            : `<p style="text-align:center;color:#5e6657;font-weight:800;padding:20px;">Sin pendientes en esta torre.</p>`;
+        } else if (pendBubbleSectorId) {
+          secLevel.style.display = 'none';
+          towLevel.style.display = 'block';
+          depLevel.style.display = 'none';
+
+          const sec = state.sectors.find(s => s.id === pendBubbleSectorId);
+          const secCount = getSectorPendingCount(pendBubbleSectorId);
+          document.getElementById('pend-sec-title').textContent = sec ? sec.name : 'Sector';
+          document.getElementById('pend-sec-sub').textContent = `${secCount} pendientes`;
+          document.getElementById('pending-towers-grid').innerHTML = (sec ? sec.towers : []).map(tow => {
+            const cnt = getTowerPendingCount(tow.id);
+            return `
+              <button type="button" onclick="openPendingBubbleTower('${sec.id}', '${tow.id}')" class="tower-card ${cnt > 0 ? 'only-deferred' : ''}">
+                <span class="tower-card-label">Torre</span>
+                <span class="tower-card-num">${tow.name}</span>
+                <span class="tower-card-pill">⏳ ${cnt} pend.</span>
+              </button>
+            `;
+          }).join('');
+        } else {
+          secLevel.style.display = 'block';
+          towLevel.style.display = 'none';
+          depLevel.style.display = 'none';
+
+          document.getElementById('pending-bubbles-grid').innerHTML = state.sectors.map(sec => {
+            const cnt = getSectorPendingCount(sec.id);
+            return `
+              <button type="button" onclick="openPendingBubbleSector('${sec.id}')" class="sector-bubble ${cnt > 0 ? 'only-deferred' : ''}">
+                <div class="bubble-sector-name">${sec.name}</div>
+                <div class="bubble-towers-meta">${sec.towers.length} torres</div>
+                <div class="bubble-route-badge">⏳ ${cnt} pend.</div>
+              </button>
+            `;
+          }).join('');
+        }
+        return;
+      }
+
+      // Modo Lista Completa
+      bubblesWrapper.style.display = 'none';
+      listWrapper.style.display = 'block';
+
+      const select = document.getElementById('pending-sector-select');
+      const currentFilter = select.value || 'ALL';
+      select.innerHTML = `<option value="ALL">Todos los sectores (${state.pendingItems.length})</option>` +
+        state.sectors.map(s => {
+          const cnt = state.pendingItems.filter(p => p.sectorId === s.id).length;
+          return `<option value="${s.id}" ${s.id === currentFilter ? 'selected' : ''}>${s.name} (${cnt})</option>`;
+        }).join('');
+
+      const q = (document.getElementById('pending-search-input').value || '').trim().toLowerCase();
+      const filtered = state.pendingItems.filter(item => {
+        if (currentFilter !== 'ALL' && item.sectorId !== currentFilter) return false;
+        if (!q) return true;
+        return `${item.towerName} ${item.deptNumber} ${item.sectorName} ${item.recipientName || ''} ${item.dateStr} ${item.timeStr} ${item.note || ''}`
+          .toLowerCase().includes(q);
+      });
+
+      const listEl = document.getElementById('pending-items-list');
+      if (!filtered.length) {
+        listEl.innerHTML = `<div style="background:#ffffff;border:1.5px dashed #fdba74;border-radius:14px;padding:24px 12px;text-align:center;color:#9a3412;font-weight:800;">
+          No hay paquetes en ⏳ Pendientes.<br>
+          <span style="font-size:12px;font-weight:600;color:#5e6657;">Cuando marques un paquete como "⏳ Pendiente" dentro de una burbuja, se moverá aquí junto con su foto.</span>
+        </div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(buildPendingCardHTML).join('');
+    }
+
+    async function deliverFromPending(pendingId, extraDeliveryPhotoId = null, customNote = '', customRecipient = '') {
+      const idx = state.pendingItems.findIndex(p => p.id === pendingId);
+      if (idx === -1) return;
+      const item = state.pendingItems[idx];
+
+      const sec = state.sectors.find(s => s.id === item.sectorId);
+      const tow = sec?.towers.find(t => t.id === item.towerId);
+      const apt = tow?.apartments.find(a => a.id === item.aptId);
+
+      if (apt) {
+        apt.delivered += 1;
+        if (customRecipient) apt.recipientName = customRecipient;
+      }
+
+      const now = new Date();
+      const dateStr = formatDateDDMMYYYY(now);
+      const timeStr = formatTimeHHMMSS(now);
+      const photoIds = Array.isArray(item.photoIds) ? [...item.photoIds] : [];
+      if (extraDeliveryPhotoId && !photoIds.includes(extraDeliveryPhotoId)) {
+        photoIds.push(extraDeliveryPhotoId);
+      }
+      const finalRecipient = (customRecipient || item.recipientName || apt?.recipientName || '').trim();
+      const finalNote = customNote || item.note || '';
+
+      for (const pid of photoIds) {
+        const ph = photoRecords.find(p => p.id === pid);
+        if (ph) {
+          ph.status = 'entregado';
+          ph.deliveredDateStr = dateStr;
+          ph.deliveredTimeStr = timeStr;
+          if (finalRecipient) ph.recipientName = finalRecipient;
+          try {
+            await savePhotoToDB(ph);
+          } catch (e) {}
+        }
+      }
+
+      if (sec && tow && apt) {
+        const methodText = extraDeliveryPhotoId ? 'Pendiente entregado con foto' : 'Desde Pendientes';
+        createDeliveryLog(sec, tow, apt, 1, methodText, photoIds, finalNote, finalRecipient);
+      }
+
+      state.pendingItems.splice(idx, 1);
+      saveState();
+      updateHeaderMetrics();
+      renderPendingTab();
+      showToast(`✅ Entregado desde Pendientes: T.${item.towerName} D.${item.deptNumber}`);
+    }
+
+    async function returnPendingToRoute(pendingId) {
+      const idx = state.pendingItems.findIndex(p => p.id === pendingId);
+      if (idx === -1) return;
+      const item = state.pendingItems[idx];
+
+      const sec = state.sectors.find(s => s.id === item.sectorId);
+      const tow = sec?.towers.find(t => t.id === item.towerId);
+      const apt = tow?.apartments.find(a => a.id === item.aptId);
+
+      if (apt) {
+        apt.remaining += 1;
+        if (apt.initial < apt.remaining + apt.delivered) apt.initial = apt.remaining + apt.delivered;
+      }
+
+      for (const pid of (item.photoIds || [])) {
+        const ph = photoRecords.find(p => p.id === pid);
+        if (ph) {
+          ph.status = 'en_ruta';
+          try {
+            await savePhotoToDB(ph);
+          } catch (e) {}
+        }
+      }
+
+      state.pendingItems.splice(idx, 1);
+      saveState();
+      updateHeaderMetrics();
+      renderPendingTab();
+      showToast(`↩ Devuelto a burbuja en ruta: T.${item.towerName} D.${item.deptNumber}`);
+    }
+
+    async function returnAllPendingToRoute() {
+      if (!state.pendingItems.length) return;
+      const count = state.pendingItems.length;
+      const copy = [...state.pendingItems];
+      for (const item of copy) {
+        await returnPendingToRoute(item.id);
+      }
+      showToast(`↩ ${count} pendientes devueltos a sus burbujas`);
+    }
+
+    /* =========================================================
+       ZONA 3: ENTREGADOS (CON BURBUJAS Y LISTA)
+       ========================================================= */
+    function setDeliveredDisplayMode(mode) {
+      deliveredDisplayMode = mode;
+      document.getElementById('del-mode-bubbles-btn').classList.toggle('active', mode === 'bubbles');
+      document.getElementById('del-mode-list-btn').classList.toggle('active', mode === 'list');
+      renderDeliveredLogsTab();
+    }
+
+    function openDeliveredBubbleSector(secId) {
+      delBubbleSectorId = secId;
+      delBubbleTowerId = null;
+      renderDeliveredLogsTab();
+    }
+
+    function backDeliveredToSectors() {
+      delBubbleSectorId = null;
+      delBubbleTowerId = null;
+      renderDeliveredLogsTab();
+    }
+
+    function openDeliveredBubbleTower(secId, towId) {
+      delBubbleSectorId = secId;
+      delBubbleTowerId = towId;
+      renderDeliveredLogsTab();
+    }
+
+    function backDeliveredToTowers() {
+      delBubbleTowerId = null;
+      renderDeliveredLogsTab();
+    }
+
+    function buildDeliveredLogCardHTML(log) {
+      const ids = Array.isArray(log.photoIds) ? log.photoIds : [];
+      const linkedPhotos = ids.map(id => photoRecords.find(p => p.id === id)).filter(Boolean);
+
+      const photosCompareHTML = linkedPhotos.length
+        ? `<div class="log-photos-compare">` + linkedPhotos.map(ph => {
+            const isDeliveryPhoto = (ph.tipo === 'entrega');
+            return `
+              <button type="button" onclick="openLightboxById('${ph.id}')" class="log-photo-chip ${isDeliveryPhoto ? 'tipo-entrega' : ''}">
+                <img src="${ph.imageDataUrl}" alt="${isDeliveryPhoto ? 'Foto Entrega' : 'Foto Carga'}">
+                <div class="log-photo-chip-label">
+                  <div>${isDeliveryPhoto ? '📸 Foto Entrega' : '📦 Foto Carga'}</div>
+                  <div style="font-size:9px;opacity:0.8;">${ph.timeStr}</div>
+                </div>
+              </button>
+            `;
+          }).join('') + `</div>`
+        : '';
+
+      const recipientHTML = log.recipientName
+        ? `<div><span class="recipient-tag-inline">👤 Recibe: ${escapeHTML(log.recipientName)}</span></div>`
+        : '';
+
+      return `
+        <div class="log-card">
+          <div class="log-card-main">
+            <div style="flex:1;min-width:0;">
+              <div style="font-size:14.5px;font-weight:900;color:#111310;">Torre ${log.towerName} · Depto ${log.deptNumber} (${log.qty || 1} paq)</div>
+              ${recipientHTML}
+              <div style="font-size:12px;font-weight:800;color:#3f6212;margin-top:2px;">📅 ${log.dateStr} · 🕒 ${log.timeStr}</div>
+              <div style="font-size:11px;font-weight:700;color:#5e6657;margin-top:2px;">${log.sectorName} · ${log.method}${log.note ? ' · ' + escapeHTML(log.note) : ''}</div>
+              ${photosCompareHTML}
+            </div>
+          </div>
+          <div class="log-actions-bar">
+            <label for="native-camera-input" onclick="prepareLogAttachDeliveryPhoto('${log.id}')" class="tap-trigger btn-log-add-delivery-photo">📸 + Foto Entrega</label>
+            <button type="button" onclick="openDeliveredRecipientModal('${log.id}')" class="btn-edit-log-name">${log.recipientName ? '✏️ Recibe' : '👤 Recibe'}</button>
+            <button type="button" onclick="undoDeliveryEntry('${log.id}')" class="btn-undo">↩ Devolver</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderDeliveredLogsTab() {
+      document.getElementById('logs-banner-sub').textContent =
+        `${state.deliveryLogs.length} ${state.deliveryLogs.length === 1 ? 'entrega registrada' : 'entregas registradas'} · Se eliminan registros y fotos a los 6 meses`;
+
+      const bubblesWrapper = document.getElementById('delivered-bubbles-wrapper');
+      const listWrapper = document.getElementById('delivered-list-wrapper');
+
+      if (deliveredDisplayMode === 'bubbles') {
+        bubblesWrapper.style.display = 'block';
+        listWrapper.style.display = 'none';
+
+        const secLevel = document.getElementById('delivered-bubbles-sectors');
+        const towLevel = document.getElementById('delivered-bubbles-towers');
+        const depLevel = document.getElementById('delivered-bubbles-depts');
+
+        if (delBubbleSectorId && delBubbleTowerId) {
+          secLevel.style.display = 'none';
+          towLevel.style.display = 'none';
+          depLevel.style.display = 'block';
+
+          const sec = state.sectors.find(s => s.id === delBubbleSectorId);
+          const tow = sec?.towers.find(t => t.id === delBubbleTowerId);
+          const logs = state.deliveryLogs.filter(l => l.towerId === delBubbleTowerId);
+          document.getElementById('del-tow-title').textContent = `Torre ${tow ? tow.name : ''}`;
+          document.getElementById('del-tow-sub').textContent = `${logs.length} entregas`;
+          document.getElementById('delivered-bubble-items-list').innerHTML = logs.length
+            ? logs.map(buildDeliveredLogCardHTML).join('')
+            : `<p style="text-align:center;color:#5e6657;font-weight:800;padding:20px;">Sin entregas registradas en esta torre.</p>`;
+        } else if (delBubbleSectorId) {
+          secLevel.style.display = 'none';
+          towLevel.style.display = 'block';
+          depLevel.style.display = 'none';
+
+          const sec = state.sectors.find(s => s.id === delBubbleSectorId);
+          const secLogs = state.deliveryLogs.filter(l => l.sectorId === delBubbleSectorId);
+          document.getElementById('del-sec-title').textContent = sec ? sec.name : 'Sector';
+          document.getElementById('del-sec-sub').textContent = `${secLogs.length} entregas`;
+          document.getElementById('delivered-towers-grid').innerHTML = (sec ? sec.towers : []).map(tow => {
+            const cnt = state.deliveryLogs.filter(l => l.towerId === tow.id).length;
+            return `
+              <button type="button" onclick="openDeliveredBubbleTower('${sec.id}', '${tow.id}')" class="tower-card ${cnt > 0 ? 'all-done' : ''}">
+                <span class="tower-card-label">Torre</span>
+                <span class="tower-card-num">${tow.name}</span>
+                <span class="tower-card-pill">✅ ${cnt} ent.</span>
+              </button>
+            `;
+          }).join('');
+        } else {
+          secLevel.style.display = 'block';
+          towLevel.style.display = 'none';
+          depLevel.style.display = 'none';
+
+          document.getElementById('delivered-bubbles-grid').innerHTML = state.sectors.map(sec => {
+            const cnt = state.deliveryLogs.filter(l => l.sectorId === sec.id).length;
+            return `
+              <button type="button" onclick="openDeliveredBubbleSector('${sec.id}')" class="sector-bubble ${cnt > 0 ? 'all-done' : ''}">
+                <div class="bubble-sector-name">${sec.name}</div>
+                <div class="bubble-towers-meta">${sec.towers.length} torres</div>
+                <div class="bubble-route-badge">✅ ${cnt} ent.</div>
+              </button>
+            `;
+          }).join('');
+        }
+        return;
+      }
+
+      // Modo Lista Completa
+      bubblesWrapper.style.display = 'none';
+      listWrapper.style.display = 'block';
+
+      const select = document.getElementById('logs-sector-select');
+      const currentFilter = select.value || 'ALL';
+      select.innerHTML = `<option value="ALL">Todos los sectores (${state.deliveryLogs.length})</option>` +
+        state.sectors.map(s => {
+          const cnt = state.deliveryLogs.filter(l => l.sectorId === s.id).length;
+          return `<option value="${s.id}" ${s.id === currentFilter ? 'selected' : ''}>${s.name} (${cnt})</option>`;
+        }).join('');
+
+      const q = (document.getElementById('logs-search-input').value || '').trim().toLowerCase();
+      const filtered = state.deliveryLogs.filter(log => {
+        if (currentFilter !== 'ALL' && log.sectorId !== currentFilter) return false;
+        if (!q) return true;
+        return `${log.towerName} ${log.deptNumber} ${log.sectorName} ${log.recipientName || ''} ${log.dateStr} ${log.timeStr} ${log.note || ''}`
+          .toLowerCase().includes(q);
+      });
+
+      const listEl = document.getElementById('delivery-logs-list');
+      if (!filtered.length) {
+        listEl.innerHTML = `<div style="background:#ffffff;border:1.5px dashed #cbd5c0;border-radius:14px;padding:24px 12px;text-align:center;color:#5e6657;font-weight:800;">
+          No hay entregas registradas todavía. Cada departamento y foto entregada aparecerá aquí con su fecha y hora.
+        </div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(buildDeliveredLogCardHTML).join('');
+    }
+
+    async function undoDeliveryEntry(logId) {
+      const idx = state.deliveryLogs.findIndex(l => l.id === logId);
+      if (idx === -1) return;
+      const log = state.deliveryLogs[idx];
+
+      const sec = state.sectors.find(s => s.id === log.sectorId);
+      const tow = sec?.towers.find(t => t.id === log.towerId);
+      const apt = tow?.apartments.find(a => a.id === log.aptId);
+
+      if (apt) {
+        apt.remaining += (log.qty || 1);
+        apt.delivered = Math.max(0, apt.delivered - (log.qty || 1));
+      }
+
+      const ids = Array.isArray(log.photoIds) ? log.photoIds : [];
+      for (const pid of ids) {
+        const ph = photoRecords.find(p => p.id === pid);
+        if (ph && ph.tipo !== 'entrega') {
+          ph.status = 'en_ruta';
+          delete ph.deliveredDateStr;
+          delete ph.deliveredTimeStr;
+          try {
+            await savePhotoToDB(ph);
+          } catch (e) {}
+        }
+      }
+
+      state.deliveryLogs.splice(idx, 1);
+      saveState();
+      updateHeaderMetrics();
+      renderDeliveredLogsTab();
+      showToast(`↩ Devuelto a burbuja activa: T.${log.towerName} D.${log.deptNumber}`);
+    }
+
+    function exportDeliveryLogsCSV() {
+      if (!state.deliveryLogs.length) {
+        showToast('No hay entregas para exportar');
+        return;
+      }
+      const headers = ['Fecha', 'Hora', 'Sector', 'Torre', 'Departamento', 'Recibe', 'Foto_Carga', 'Foto_Entrega', 'Nota'];
+      const rows = state.deliveryLogs.map(l => {
+        const ids = Array.isArray(l.photoIds) ? l.photoIds : [];
+        const linked = ids.map(id => photoRecords.find(p => p.id === id)).filter(Boolean);
+        const hasLoad = linked.some(p => p.tipo !== 'entrega');
+        const hasDelivery = linked.some(p => p.tipo === 'entrega');
+        return [
+          l.dateStr,
+          l.timeStr,
+          l.sectorName,
+          l.towerName,
+          l.deptNumber,
+          `"${(l.recipientName || '').replace(/"/g, '""')}"`,
+          hasLoad ? 'Si' : 'No',
+          hasDelivery ? 'Si' : 'No',
+          `"${(l.note || '').replace(/"/g, '""')}"`
+        ].join(';');
+      });
+
+      const csv = '\uFEFF' + [headers.join(';'), ...rows].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `RutaPack_Entregados_${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('⬇️ Archivo CSV descargado');
+    }
+
+    /* =========================================================
+       DOBLE FLUJO DE CÁMARA: FOTO CARGA (+1) vs FOTO ENTREGA
+       ========================================================= */
+    function prepareCameraMode(tipo) {
+      specialContext = null;
+      activePhotoTipo = tipo; // 'carga' o 'entrega'
+      if (selectedSectorId && selectedTowerId) {
+        const sec = state.sectors.find(s => s.id === selectedSectorId);
+        const tow = sec?.towers.find(t => t.id === selectedTowerId);
+        if (sec && tow) {
+          state.lastTarget = { sectorId: sec.id, towerId: tow.id, aptId: tow.apartments[0].id };
+          saveState();
+        }
+      } else if (selectedSectorId) {
+        const sec = state.sectors.find(s => s.id === selectedSectorId);
+        const tow = sec?.towers[0];
+        if (sec && tow) {
+          state.lastTarget = { sectorId: sec.id, towerId: tow.id, aptId: tow.apartments[0].id };
+          saveState();
+        }
+      }
+    }
+
+    function prepareCurrentTowerCameraMode(tipo) {
+      specialContext = null;
+      activePhotoTipo = tipo;
+      const sec = state.sectors.find(s => s.id === selectedSectorId);
+      const tow = sec?.towers.find(t => t.id === selectedTowerId);
+      if (sec && tow) {
+        state.lastTarget = { sectorId: sec.id, towerId: tow.id, aptId: tow.apartments[0].id };
+        saveState();
+      }
+    }
+
+    function setDeptCameraTarget(sectorId, towerId, aptId, tipo) {
+      specialContext = null;
+      activePhotoTipo = tipo;
+      state.lastTarget = { sectorId, towerId, aptId };
+      saveState();
+    }
+
+    function preparePendingAttachPhoto(pendingId) {
+      specialContext = { kind: 'pending_attach', id: pendingId };
+      activePhotoTipo = 'carga';
+    }
+
+    function preparePendingDeliverWithPhoto(pendingId) {
+      specialContext = { kind: 'pending_deliver', id: pendingId };
+      activePhotoTipo = 'entrega';
+    }
+
+    function prepareLogAttachDeliveryPhoto(logId) {
+      specialContext = { kind: 'log_attach', id: logId };
+      activePhotoTipo = 'entrega';
+    }
+
+    function onNativeFileChosen(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const maxDim = 1280;
+          const scale = img.width > maxDim ? (maxDim / img.width) : 1;
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          pendingPhotoDataUrl = canvas.toDataURL('image/jpeg', 0.82);
+          openPhotoSaveModal();
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+      event.target.value = '';
+    }
+
+    function openPhotoSaveModal() {
+      const modeSwitchBlock = document.getElementById('photo-mode-switch-block');
+      const selectorsBlock = document.getElementById('photo-target-selectors-block');
+      const heading = document.getElementById('photo-modal-heading');
+      const descBox = document.getElementById('photo-mode-description');
+      const confirmBtn = document.getElementById('btn-confirm-save-photo');
+      const recipientBlock = document.getElementById('photo-recipient-block');
+      const recipientInput = document.getElementById('photo-recipient-input');
+
+      document.getElementById('photo-note-input').value = '';
+      document.getElementById('modal-photo-preview').src = pendingPhotoDataUrl;
+
+      if (specialContext) {
+        modeSwitchBlock.style.display = 'none';
+        selectorsBlock.style.display = 'none';
+
+        if (specialContext.kind === 'pending_attach') {
+          const item = state.pendingItems.find(p => p.id === specialContext.id);
+          heading.textContent = item
+            ? `📷 Foto Carga para Pendiente (T.${item.towerName} · D.${item.deptNumber})`
+            : '📷 Foto para Paquete Pendiente';
+          descBox.style.background = '#fff7ed';
+          descBox.style.borderColor = '#fdba74';
+          descBox.style.color = '#9a3412';
+          descBox.textContent = 'Adjunta esta foto al paquete pendiente sin sacarlo de Pendientes.';
+          recipientBlock.style.display = 'none';
+          recipientInput.value = '';
+          confirmBtn.textContent = '💾 Guardar Foto en Pendiente';
+          confirmBtn.style.background = '#ea580c';
+          confirmBtn.style.color = '#ffffff';
+        } else if (specialContext.kind === 'pending_deliver') {
+          const item = state.pendingItems.find(p => p.id === specialContext.id);
+          heading.textContent = item
+            ? `📸 Entregar Pendiente con Foto (T.${item.towerName} · D.${item.deptNumber})`
+            : '📸 Entregar Pendiente con Foto';
+          descBox.style.background = '#f7fee7';
+          descBox.style.borderColor = '#a3e635';
+          descBox.style.color = '#365314';
+          descBox.textContent = 'Guarda esta Foto de Entrega y mueve el paquete de Pendientes a "✅ Entregados".';
+          recipientBlock.style.display = 'block';
+          recipientInput.value = item?.recipientName || '';
+          confirmBtn.textContent = '✅ Confirmar Entrega con Foto';
+          confirmBtn.style.background = '#4d7c0f';
+          confirmBtn.style.color = '#ffffff';
+        } else if (specialContext.kind === 'log_attach') {
+          const log = state.deliveryLogs.find(l => l.id === specialContext.id);
+          heading.textContent = log
+            ? `📸 Agregar Foto Entrega (T.${log.towerName} · D.${log.deptNumber})`
+            : '📸 Agregar Foto de Entrega';
+          descBox.style.background = '#f7fee7';
+          descBox.style.borderColor = '#a3e635';
+          descBox.style.color = '#365314';
+          descBox.textContent = 'Adjunta esta Foto de Entrega de respaldo al registro ya entregado.';
+          recipientBlock.style.display = 'block';
+          recipientInput.value = log?.recipientName || '';
+          confirmBtn.textContent = '📸 Guardar Foto de Entrega';
+          confirmBtn.style.background = '#4d7c0f';
+          confirmBtn.style.color = '#ffffff';
+        }
+      } else {
+        modeSwitchBlock.style.display = 'block';
+        selectorsBlock.style.display = 'block';
+        populatePhotoSelects();
+        syncPhotoRecipientFromCurrentTarget();
+        setPhotoModalTipo(activePhotoTipo);
+      }
+
+      document.getElementById('photo-save-modal').classList.add('open');
+    }
+
+    function setPhotoModalTipo(tipo) {
+      activePhotoTipo = tipo;
+      document.getElementById('ptype-btn-carga').classList.toggle('selected', tipo === 'carga');
+      document.getElementById('ptype-btn-entrega').classList.toggle('selected', tipo === 'entrega');
+
+      const heading = document.getElementById('photo-modal-heading');
+      const descBox = document.getElementById('photo-mode-description');
+      const confirmBtn = document.getElementById('btn-confirm-save-photo');
+      const recipientBlock = document.getElementById('photo-recipient-block');
+
+      if (tipo === 'carga') {
+        heading.textContent = '📦 Foto de Carga al Carro (+1)';
+        descBox.style.background = '#f5f9e1';
+        descBox.style.borderColor = '#c5d65c';
+        descBox.style.color = '#111310';
+        descBox.textContent = 'Suma +1 paquete en ruta a este departamento y muestra la foto activa en su burbuja.';
+        recipientBlock.style.display = 'none';
+        confirmBtn.textContent = '➕ Cargar +1 al Carro y Guardar Foto';
+        confirmBtn.style.background = '#111310';
+        confirmBtn.style.color = '#d8e878';
+      } else {
+        heading.textContent = '📸 Foto de Entrega (Respaldo)';
+        descBox.style.background = '#f7fee7';
+        descBox.style.borderColor = '#a3e635';
+        descBox.style.color = '#365314';
+        descBox.textContent = 'Registra la entrega del paquete (descuenta 1 en ruta si hay activo), limpia la foto de carga de la burbuja y pasa todo a "✅ Entregados".';
+        recipientBlock.style.display = 'block';
+        confirmBtn.textContent = '✅ Registrar Entrega y Guardar Foto';
+        confirmBtn.style.background = '#4d7c0f';
+        confirmBtn.style.color = '#ffffff';
+      }
+    }
+
+    function syncPhotoRecipientFromCurrentTarget() {
+      const sec = state.sectors.find(s => s.id === document.getElementById('photo-sel-sector').value);
+      const tow = sec?.towers.find(t => t.id === document.getElementById('photo-sel-tower').value);
+      const apt = tow?.apartments.find(a => a.id === document.getElementById('photo-sel-dept').value);
+      document.getElementById('photo-recipient-input').value = apt?.recipientName || '';
+    }
+
+    function closePhotoSaveModal() {
+      pendingPhotoDataUrl = '';
+      specialContext = null;
+      document.getElementById('photo-save-modal').classList.remove('open');
+    }
+
+    function populatePhotoSelects() {
+      const secSel = document.getElementById('photo-sel-sector');
+      const towSel = document.getElementById('photo-sel-tower');
+      const aptSel = document.getElementById('photo-sel-dept');
+
+      secSel.innerHTML = state.sectors.map(s =>
+        `<option value="${s.id}" ${s.id === state.lastTarget.sectorId ? 'selected' : ''}>${s.name}</option>`
+      ).join('');
+      const sec = state.sectors.find(s => s.id === secSel.value) || state.sectors[0];
+      state.lastTarget.sectorId = sec.id;
+
+      towSel.innerHTML = sec.towers.map(t =>
+        `<option value="${t.id}" ${t.id === state.lastTarget.towerId ? 'selected' : ''}>Torre ${t.name}</option>`
+      ).join('');
+      const tow = sec.towers.find(t => t.id === towSel.value) || sec.towers[0];
+      state.lastTarget.towerId = tow.id;
+
+      aptSel.innerHTML = tow.apartments.map(a =>
+        `<option value="${a.id}" ${a.id === state.lastTarget.aptId ? 'selected' : ''}>Depto ${a.number}</option>`
+      ).join('');
+      const apt = tow.apartments.find(a => a.id === aptSel.value) || tow.apartments[0];
+      state.lastTarget.aptId = apt.id;
+    }
+
+    function onPhotoSectorSelectChange() {
+      const sec = state.sectors.find(s => s.id === document.getElementById('photo-sel-sector').value);
+      if (!sec) return;
+      state.lastTarget.sectorId = sec.id;
+      state.lastTarget.towerId = sec.towers[0].id;
+      state.lastTarget.aptId = sec.towers[0].apartments[0].id;
+      populatePhotoSelects();
+      syncPhotoRecipientFromCurrentTarget();
+    }
+
+    function onPhotoTowerSelectChange() {
+      const sec = state.sectors.find(s => s.id === document.getElementById('photo-sel-sector').value);
+      const tow = sec?.towers.find(t => t.id === document.getElementById('photo-sel-tower').value);
+      if (!tow) return;
+      state.lastTarget.towerId = tow.id;
+      state.lastTarget.aptId = tow.apartments[0].id;
+      populatePhotoSelects();
+      syncPhotoRecipientFromCurrentTarget();
+    }
+
+    function onPhotoDeptSelectChange() {
+      state.lastTarget.aptId = document.getElementById('photo-sel-dept').value;
+      syncPhotoRecipientFromCurrentTarget();
+    }
+
+    async function confirmSavePhotoEvidence() {
+      if (!pendingPhotoDataUrl) {
+        showToast('Toma una foto primero');
+        return;
+      }
+
+      const recipientName = (document.getElementById('photo-recipient-input').value || '').trim();
+      const note = (document.getElementById('photo-note-input').value || '').trim();
+      const now = new Date();
+      const dateStr = formatDateDDMMYYYY(now);
+      const timeStr = formatTimeHHMMSS(now);
+      const photoId = 'ph_' + now.getTime() + '_' + Math.random().toString(36).slice(2, 6);
+
+      /* Casos especiales desde Pendientes o Entregados */
+      if (specialContext) {
+        if (specialContext.kind === 'pending_attach') {
+          const item = state.pendingItems.find(p => p.id === specialContext.id);
+          if (item) {
+            const finalRec = recipientName || item.recipientName || '';
+            const rec = {
+              id: photoId,
+              tipo: 'carga',
+              timestamp: now.getTime(),
+              dateStr,
+              timeStr,
+              sectorId: item.sectorId,
+              sectorName: item.sectorName,
+              towerId: item.towerId,
+              towerName: item.towerName,
+              aptId: item.aptId,
+              deptNumber: item.deptNumber,
+              recipientName: finalRec,
+              status: 'pendiente',
+              note: note || item.note || '',
+              imageDataUrl: pendingPhotoDataUrl
+            };
+            try { await savePhotoToDB(rec); await loadPhotosFromDB(); } catch (e) { photoRecords.unshift(rec); }
+            if (!Array.isArray(item.photoIds)) item.photoIds = [];
+            item.photoIds.unshift(photoId);
+            if (recipientName) item.recipientName = recipientName;
+            if (note) item.note = note;
+            saveState();
+            closePhotoSaveModal();
+            updateHeaderMetrics();
+            renderPendingTab();
+            showToast(`📷 Foto adjuntada al pendiente T.${item.towerName} · D.${item.deptNumber}`);
+          }
+          return;
+        }
+
+        if (specialContext.kind === 'pending_deliver') {
+          const item = state.pendingItems.find(p => p.id === specialContext.id);
+          if (item) {
+            const finalRec = recipientName || item.recipientName || '';
+            const rec = {
+              id: photoId,
+              tipo: 'entrega',
+              timestamp: now.getTime(),
+              dateStr,
+              timeStr,
+              deliveredDateStr: dateStr,
+              deliveredTimeStr: timeStr,
+              sectorId: item.sectorId,
+              sectorName: item.sectorName,
+              towerId: item.towerId,
+              towerName: item.towerName,
+              aptId: item.aptId,
+              deptNumber: item.deptNumber,
+              recipientName: finalRec,
+              status: 'entregado',
+              note: note || item.note || '',
+              imageDataUrl: pendingPhotoDataUrl
+            };
+            try { await savePhotoToDB(rec); await loadPhotosFromDB(); } catch (e) { photoRecords.unshift(rec); }
+            await deliverFromPending(item.id, photoId, note, finalRec);
+            closePhotoSaveModal();
+          }
+          return;
+        }
+
+        if (specialContext.kind === 'log_attach') {
+          const log = state.deliveryLogs.find(l => l.id === specialContext.id);
+          if (log) {
+            const finalRec = recipientName || log.recipientName || '';
+            const rec = {
+              id: photoId,
+              tipo: 'entrega',
+              timestamp: now.getTime(),
+              dateStr,
+              timeStr,
+              deliveredDateStr: dateStr,
+              deliveredTimeStr: timeStr,
+              sectorId: log.sectorId,
+              sectorName: log.sectorName,
+              towerId: log.towerId,
+              towerName: log.towerName,
+              aptId: log.aptId,
+              deptNumber: log.deptNumber,
+              recipientName: finalRec,
+              status: 'entregado',
+              note: note || log.note || '',
+              imageDataUrl: pendingPhotoDataUrl
+            };
+            try { await savePhotoToDB(rec); await loadPhotosFromDB(); } catch (e) { photoRecords.unshift(rec); }
+            if (!Array.isArray(log.photoIds)) log.photoIds = [];
+            log.photoIds.push(photoId);
+            if (recipientName) log.recipientName = recipientName;
+            if (note && !log.note) log.note = note;
+            saveState();
+            closePhotoSaveModal();
+            updateHeaderMetrics();
+            renderDeliveredLogsTab();
+            showToast(`📸 Foto de Entrega agregada a T.${log.towerName} · D.${log.deptNumber}`);
+          }
+          return;
+        }
+      }
+
+      /* Flujo estándar desde cabecera o departamento: Foto Carga (+1) vs Foto Entrega */
+      const secId = document.getElementById('photo-sel-sector').value;
+      const towId = document.getElementById('photo-sel-tower').value;
+      const aptId = document.getElementById('photo-sel-dept').value;
+
+      const sec = state.sectors.find(s => s.id === secId);
+      const tow = sec?.towers.find(t => t.id === towId);
+      const apt = tow?.apartments.find(a => a.id === aptId);
+      if (!sec || !tow || !apt) return;
+
+      if (recipientName) {
+        apt.recipientName = recipientName;
+      }
+      const effectiveRecipient = recipientName || apt.recipientName || '';
+      state.lastTarget = { sectorId: sec.id, towerId: tow.id, aptId: apt.id };
+
+      if (activePhotoTipo === 'carga') {
+        const record = {
+          id: photoId,
+          tipo: 'carga',
+          timestamp: now.getTime(),
+          dateStr,
+          timeStr,
+          sectorId: sec.id,
+          sectorName: sec.name,
+          towerId: tow.id,
+          towerName: tow.name,
+          aptId: apt.id,
+          deptNumber: apt.number,
+          recipientName: effectiveRecipient,
+          status: 'en_ruta',
+          note,
+          imageDataUrl: pendingPhotoDataUrl
+        };
+
+        try {
+          await savePhotoToDB(record);
+          await loadPhotosFromDB();
+        } catch (e) {
+          photoRecords.unshift(record);
+        }
+
+        apt.initial += 1;
+        apt.remaining += 1;
+        showToast(`📦 Foto Carga (+1): T.${tow.name} · D.${apt.number} (${sec.name})`);
+      } else {
+        /* Foto de Entrega */
+        const record = {
+          id: photoId,
+          tipo: 'entrega',
+          timestamp: now.getTime(),
+          dateStr,
+          timeStr,
+          deliveredDateStr: dateStr,
+          deliveredTimeStr: timeStr,
+          sectorId: sec.id,
+          sectorName: sec.name,
+          towerId: tow.id,
+          towerName: tow.name,
+          aptId: apt.id,
+          deptNumber: apt.number,
+          recipientName: effectiveRecipient,
+          status: 'entregado',
+          note,
+          imageDataUrl: pendingPhotoDataUrl
+        };
+
+        try {
+          await savePhotoToDB(record);
+          await loadPhotosFromDB();
+        } catch (e) {
+          photoRecords.unshift(record);
+        }
+
+        if (apt.remaining > 0) {
+          apt.remaining -= 1;
+          apt.delivered += 1;
+          const willReachZero = (apt.remaining === 0);
+          const loadPhotoIds = await transferEnRutaPhotosToDelivered(apt.id, dateStr, timeStr, !willReachZero);
+          const allPhotoIds = Array.from(new Set([...loadPhotoIds, photoId]));
+          createDeliveryLog(sec, tow, apt, 1, 'Con Foto de Entrega', allPhotoIds, note, effectiveRecipient);
+          showToast(`📸 Entregado con Foto: T.${tow.name} · D.${apt.number} (${timeStr})`);
+        } else {
+          const pendIdx = state.pendingItems.findIndex(p => p.aptId === apt.id);
+          if (pendIdx !== -1) {
+            const pItem = state.pendingItems[pendIdx];
+            await deliverFromPending(pItem.id, photoId, note, effectiveRecipient);
+          } else {
+            apt.initial += 1;
+            apt.delivered += 1;
+            createDeliveryLog(sec, tow, apt, 1, 'Entrega directa con foto', [photoId], note, effectiveRecipient);
+            showToast(`📸 Entrega directa registrada: T.${tow.name} · D.${apt.number} (${timeStr})`);
+          }
+        }
+      }
+
+      saveState();
+      closePhotoSaveModal();
+      updateHeaderMetrics();
+      if (currentTab === 'sectors') renderCurrentSectorsLevel();
+      else if (currentTab === 'pending') renderPendingTab();
+      else if (currentTab === 'delivered') renderDeliveredLogsTab();
+      else if (currentTab === 'gallery') renderGalleryTab();
+    }
+
+    /* =========================================================
+       MODAL RÁPIDO PARA NOMBRE DE QUIEN RECIBE
+       ========================================================= */
+    function openAptRecipientModal(sectorId, towerId, aptId) {
+      const sec = state.sectors.find(s => s.id === sectorId);
+      const tow = sec?.towers.find(t => t.id === towerId);
+      const apt = tow?.apartments.find(a => a.id === aptId);
+      if (!sec || !tow || !apt) return;
+
+      recipientEditContext = { mode: 'apt', sectorId, towerId, aptId };
+      document.getElementById('recipient-modal-title').textContent = '👤 Nombre a quien se entrega';
+      document.getElementById('recipient-modal-sub').textContent =
+        `${sec.name} · Torre ${tow.name} · Depto ${apt.number}`;
+      const input = document.getElementById('recipient-modal-input');
+      input.value = apt.recipientName || '';
+      document.getElementById('recipient-modal').classList.add('open');
+      setTimeout(() => input.focus(), 60);
+    }
+
+    function openPendingRecipientModal(pendingId) {
+      const item = state.pendingItems.find(p => p.id === pendingId);
+      if (!item) return;
+
+      recipientEditContext = { mode: 'pending', itemId: pendingId };
+      document.getElementById('recipient-modal-title').textContent = '👤 Recibe (Paquete Pendiente)';
+      document.getElementById('recipient-modal-sub').textContent =
+        `${item.sectorName} · Torre ${item.towerName} · Depto ${item.deptNumber}`;
+      const input = document.getElementById('recipient-modal-input');
+      input.value = item.recipientName || '';
+      document.getElementById('recipient-modal').classList.add('open');
+      setTimeout(() => input.focus(), 60);
+    }
+
+    function openDeliveredRecipientModal(logId) {
+      const log = state.deliveryLogs.find(l => l.id === logId);
+      if (!log) return;
+
+      recipientEditContext = { mode: 'delivered', itemId: logId };
+      document.getElementById('recipient-modal-title').textContent = '👤 Nombre de quien recibió';
+      document.getElementById('recipient-modal-sub').textContent =
+        `${log.sectorName} · Torre ${log.towerName} · Depto ${log.deptNumber} (${log.timeStr})`;
+      const input = document.getElementById('recipient-modal-input');
+      input.value = log.recipientName || '';
+      document.getElementById('recipient-modal').classList.add('open');
+      setTimeout(() => input.focus(), 60);
+    }
+
+    function fillQuickRecipient(preset) {
+      const input = document.getElementById('recipient-modal-input');
+      input.value = preset;
+      input.focus();
+    }
+
+    function clearRecipientModalField() {
+      document.getElementById('recipient-modal-input').value = '';
+      saveRecipientModal();
+    }
+
+    function closeRecipientModal() {
+      recipientEditContext = null;
+      document.getElementById('recipient-modal').classList.remove('open');
+    }
+
+    function saveRecipientModal() {
+      if (!recipientEditContext) return;
+      const newName = (document.getElementById('recipient-modal-input').value || '').trim();
+
+      if (recipientEditContext.mode === 'apt') {
+        const sec = state.sectors.find(s => s.id === recipientEditContext.sectorId);
+        const tow = sec?.towers.find(t => t.id === recipientEditContext.towerId);
+        const apt = tow?.apartments.find(a => a.id === recipientEditContext.aptId);
+        if (sec && tow && apt) {
+          apt.recipientName = newName;
+          patchSingleDeptDOM(sec, tow, apt);
+          showToast(newName
+            ? `👤 Guardado en T.${tow.name} D.${apt.number}: ${newName}`
+            : `Nombre borrado en T.${tow.name} D.${apt.number}`);
+        }
+      } else if (recipientEditContext.mode === 'pending') {
+        const item = state.pendingItems.find(p => p.id === recipientEditContext.itemId);
+        if (item) {
+          item.recipientName = newName;
+          const sec = state.sectors.find(s => s.id === item.sectorId);
+          const tow = sec?.towers.find(t => t.id === item.towerId);
+          const apt = tow?.apartments.find(a => a.id === item.aptId);
+          if (apt && newName) apt.recipientName = newName;
+          saveState();
+          renderPendingTab();
+          showToast(newName ? `👤 Recibe actualizado: ${newName}` : 'Nombre borrado');
+        }
+      } else if (recipientEditContext.mode === 'delivered') {
+        const log = state.deliveryLogs.find(l => l.id === recipientEditContext.itemId);
+        if (log) {
+          log.recipientName = newName;
+          const sec = state.sectors.find(s => s.id === log.sectorId);
+          const tow = sec?.towers.find(t => t.id === log.towerId);
+          const apt = tow?.apartments.find(a => a.id === log.aptId);
+          if (apt && newName) apt.recipientName = newName;
+          saveState();
+          renderDeliveredLogsTab();
+          showToast(newName ? `👤 Recibe actualizado: ${newName}` : 'Nombre borrado');
+        }
+      }
+
+      closeRecipientModal();
+    }
+
+    /* =========================================================
+       ZONA 4: GALERÍA DE FOTOS Y LIGHTBOX
+       ========================================================= */
+    function renderGalleryTab() {
+      const tipoFilter = document.getElementById('gallery-tipo-select').value || 'ALL';
+      const secSel = document.getElementById('gallery-sector-select');
+      const secFilter = secSel.value || 'ALL';
+
+      secSel.innerHTML = `<option value="ALL">Todos los sectores (${photoRecords.length})</option>` +
+        state.sectors.map(s => {
+          const cnt = photoRecords.filter(p => p.sectorId === s.id).length;
+          return `<option value="${s.id}" ${s.id === secFilter ? 'selected' : ''}>${s.name} (${cnt})</option>`;
+        }).join('');
+
+      const list = photoRecords.filter(p => {
+        const effectiveTipo = p.tipo === 'entrega' ? 'entrega' : 'carga';
+        if (tipoFilter !== 'ALL' && effectiveTipo !== tipoFilter) return false;
+        if (secFilter !== 'ALL' && p.sectorId !== secFilter) return false;
+        return true;
+      });
+
+      const grid = document.getElementById('gallery-grid');
+      if (!list.length) {
+        grid.innerHTML = `<p style="grid-column:1/-1;text-align:center;color:#5e6657;font-weight:800;padding:24px;">No hay fotos en este filtro.</p>`;
+        return;
+      }
+
+      grid.innerHTML = list.map(p => {
+        const isDelivery = p.tipo === 'entrega';
+        const statusLabel = p.status === 'entregado' ? 'Entregado' : (p.status === 'pendiente' ? 'Pendiente' : 'En Ruta');
+        const pillCls = p.status === 'entregado' ? 'entregado' : (p.status === 'pendiente' ? 'pendiente' : 'en_ruta');
+        return `
+          <div class="gallery-card">
+            <button type="button" onclick="openLightboxById('${p.id}')" class="gallery-thumb-btn">
+              <span class="gallery-tipo-tag ${isDelivery ? 'entrega' : ''}">${isDelivery ? '📸 Foto Entrega' : '📦 Foto Carga'}</span>
+              <img src="${p.imageDataUrl}" alt="Foto T.${p.towerName} D.${p.deptNumber}">
+            </button>
+            <div class="gallery-meta">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:4px;">
+                <strong style="font-size:12.5px;color:#111310;">T.${p.towerName} · D.${p.deptNumber}</strong>
+                <span class="status-pill ${pillCls}">${statusLabel}</span>
+              </div>
+              ${p.recipientName ? `<div style="font-size:11px;color:#6b21a8;font-weight:900;">👤 ${escapeHTML(p.recipientName)}</div>` : ''}
+              <div style="font-size:10.5px;font-weight:700;color:#5e6657;">📅 ${p.dateStr} · 🕒 ${p.timeStr}</div>
+              ${p.note ? `<div style="font-size:11px;color:#2c3127;font-weight:700;">${escapeHTML(p.note)}</div>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openLightboxById(photoId) {
+      const rec = photoRecords.find(p => p.id === photoId);
+      if (!rec) return;
+      lightboxPhoto = rec;
+      resetDeletePhotoState();
+
+      const isDelivery = rec.tipo === 'entrega';
+      document.getElementById('lightbox-img').src = rec.imageDataUrl;
+      document.getElementById('lightbox-title').textContent =
+        `${rec.sectorName} · Torre ${rec.towerName} · Depto ${rec.deptNumber}${rec.recipientName ? ' · 👤 ' + rec.recipientName : ''}`;
+      document.getElementById('lightbox-sub').textContent =
+        `📅 ${rec.dateStr} · 🕒 ${rec.timeStr}${rec.note ? ' · ' + rec.note : ''}`;
+
+      const tipoBadge = document.getElementById('lightbox-tipo-badge');
+      tipoBadge.textContent = isDelivery ? '📸 Foto Entrega' : '📦 Foto Carga';
+      tipoBadge.className = 'status-pill ' + (isDelivery ? 'entregado' : 'en_ruta');
+
+      const badge = document.getElementById('lightbox-status-badge');
+      badge.textContent = rec.status === 'entregado' ? 'Entregado' : (rec.status === 'pendiente' ? 'Pendiente' : 'En Ruta');
+      badge.className = 'status-pill ' + rec.status;
+
+      document.getElementById('lightbox-overlay').classList.add('open');
+    }
+
+    function closeLightbox() {
+      lightboxPhoto = null;
+      resetDeletePhotoState();
+      document.getElementById('lightbox-overlay').classList.remove('open');
+    }
+
+    function downloadLightboxPhoto() {
+      if (!lightboxPhoto) return;
+      const prefix = lightboxPhoto.tipo === 'entrega' ? 'Entrega' : 'Carga';
+      const a = document.createElement('a');
+      a.href = lightboxPhoto.imageDataUrl;
+      a.download = `${prefix}_T${lightboxPhoto.towerName}_D${lightboxPhoto.deptNumber}_${lightboxPhoto.id}.jpg`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      showToast('⬇️ Foto descargada');
+    }
+
+    function resetDeletePhotoState() {
+      deletePhotoArmed = false;
+      clearTimeout(deletePhotoTimer);
+      const btn = document.getElementById('btn-del-photo');
+      if (btn) {
+        btn.textContent = '🗑️ Eliminar foto';
+        btn.style.background = '#450a0a';
+      }
+    }
+
+    async function handleDeleteLightboxPhoto() {
+      if (!lightboxPhoto) return;
+      const btn = document.getElementById('btn-del-photo');
+      if (!deletePhotoArmed) {
+        deletePhotoArmed = true;
+        btn.textContent = '⚠️ Confirmar borrado';
+        btn.style.background = '#e11d48';
+        deletePhotoTimer = setTimeout(resetDeletePhotoState, 3000);
+        return;
+      }
+
+      const id = lightboxPhoto.id;
+      try {
+        await deletePhotoFromDB(id);
+        await loadPhotosFromDB();
+      } catch (e) {
+        photoRecords = photoRecords.filter(p => p.id !== id);
+      }
+      state.pendingItems.forEach(p => {
+        if (Array.isArray(p.photoIds)) p.photoIds = p.photoIds.filter(pid => pid !== id);
+      });
+      state.deliveryLogs.forEach(l => {
+        if (Array.isArray(l.photoIds)) l.photoIds = l.photoIds.filter(pid => pid !== id);
+      });
+      saveState();
+
+      closeLightbox();
+      updateHeaderMetrics();
+      if (currentTab === 'sectors') renderCurrentSectorsLevel();
+      else if (currentTab === 'pending') renderPendingTab();
+      else if (currentTab === 'delivered') renderDeliveredLogsTab();
+      else if (currentTab === 'gallery') renderGalleryTab();
+      showToast('🗑️ Foto eliminada');
+    }
+
+    /* =========================================================
+       REINICIO PROTEGIDO (CONSERVA FOTOS Y NOMBRES)
+       ========================================================= */
+    function openResetModal() {
+      document.getElementById('reset-pending-checkbox').checked = false;
+      document.getElementById('reset-logs-checkbox').checked = false;
+      document.getElementById('reset-names-checkbox').checked = false;
+      document.getElementById('reset-modal').classList.add('open');
+    }
+
+    function closeResetModal() {
+      document.getElementById('reset-modal').classList.remove('open');
+    }
+
+    function executeResetCounters() {
+      const clearPending = document.getElementById('reset-pending-checkbox').checked;
+      const clearLogs = document.getElementById('reset-logs-checkbox').checked;
+      const clearNames = document.getElementById('reset-names-checkbox').checked;
+
+      state.sectors.forEach(s => s.towers.forEach(t => t.apartments.forEach(a => {
+        a.initial = 0;
+        a.remaining = 0;
+        a.delivered = 0;
+        if (clearNames) a.recipientName = '';
+      })));
+
+      if (clearPending) state.pendingItems = [];
+      if (clearLogs) state.deliveryLogs = [];
+
+      saveState();
+      closeResetModal();
+      updateHeaderMetrics();
+      if (currentTab === 'sectors') renderCurrentSectorsLevel();
+      else if (currentTab === 'pending') renderPendingTab();
+      else if (currentTab === 'delivered') renderDeliveredLogsTab();
+      else if (currentTab === 'gallery') renderGalleryTab();
+      showToast('Contadores en 0 · Fotos protegidas en IndexedDB');
+    }
+
+    function handleModalBackdrop(e, id) {
+      if (e.target.id === id) {
+        if (id === 'photo-save-modal') closePhotoSaveModal();
+        else if (id === 'recipient-modal') closeRecipientModal();
+        else if (id === 'defer-reason-modal') closeDeferReasonModal();
+        else if (id === 'reset-modal') closeResetModal();
+      }
+    }
+
+    let toastTimer;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    document.getElementById('current-date-label').textContent =
+      new Date().toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long' });
+
+    async function purgeDeliveredOlderThan6Months() {
+      const cutoff6M = Date.now() - SIX_MONTHS_MS;
+      const beforeLogs = state.deliveryLogs.length;
+      const photoIdsToPurge = new Set();
+
+      state.deliveryLogs = state.deliveryLogs.filter(log => {
+        const ts = Number(log.timestamp) || 0;
+        const isExpired = ts > 0 && ts < cutoff6M;
+        if (isExpired && Array.isArray(log.photoIds)) {
+          log.photoIds.forEach(pid => photoIdsToPurge.add(pid));
+        }
+        return !isExpired;
+      });
+
+      if (state.deliveryLogs.length !== beforeLogs) {
+        saveState();
+      }
+
+      let deletedPhotos = 0;
+      for (const ph of [...photoRecords]) {
+        const ts = Number(ph.timestamp) || 0;
+        const isExpiredDelivered = (ph.status === 'entregado' && ts > 0 && ts < cutoff6M);
+        if (isExpiredDelivered || photoIdsToPurge.has(ph.id)) {
+          try { await deletePhotoFromDB(ph.id); deletedPhotos++; } catch (e) {}
+        }
+      }
+      if (deletedPhotos > 0) {
+        await loadPhotosFromDB();
+      }
+      if (state.deliveryLogs.length !== beforeLogs || deletedPhotos > 0) {
+        updateHeaderMetrics();
+        if (currentTab === 'delivered') renderDeliveredLogsTab();
+        else if (currentTab === 'gallery') renderGalleryTab();
+      }
+    }
+
+    // Ejecuta limpieza automática de registros y fotos entregadas mayores a 6 meses cada 12 horas
+    setInterval(purgeDeliveredOlderThan6Months, 12 * 60 * 60 * 1000);
+
+    loadPhotosFromDB().then(() => {
+      updateHeaderMetrics();
+      renderCurrentSectorsLevel();
+    });
+    renderCurrentSectorsLevel();
+  </script>
+</body>
+</html>
