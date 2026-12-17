@@ -1,0 +1,16 @@
+{
+  "name": "RutaPack Burbujas",
+  "short_name": "RutaPack",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#111310",
+  "theme_color": "#111310",
+  "icons": [
+    {
+      "src": "./icono.png.jpeg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ]
+}
