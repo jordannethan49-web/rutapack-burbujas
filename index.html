@@ -4058,6 +4058,32 @@
 
     // Ejecuta limpieza automática de registros y fotos entregadas mayores a 6 meses cada 12 horas
     setInterval(purgeDeliveredOlderThan6Months, 12 * 60 * 60 * 1000);
+async function guardarFotoRespaldoLocal(paqueteId, tipo, blob) {
+  const db = await abrirDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('fotos', 'readwrite');
+    tx.objectStore('fotos').put({
+      id: `${paqueteId}_${tipo}_${Date.now()}`,
+      paqueteId,
+      tipo,
+      blob,
+      creadoEn: new Date().toISOString(),
+      syncStatus: 'pending'
+    });
+    tx.oncomplete = () => resolve(true);
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+async function obtenerFotosRespaldoLocal() {
+  const db = await abrirDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('fotos', 'readonly');
+    const req = tx.objectStore('fotos').getAll();
+    req.onsuccess = () => resolve(req.result || []);
+    req.onerror = () => reject(req.error);
+  });
+}
 
     loadPhotosFromDB().then(() => {
       updateHeaderMetrics();
